@@ -2,6 +2,8 @@
 
 A typographic app for memorizing Scripture, up to whole books. The chapter is printed as a page: unlearned verses are grey, and they darken as you learn them. A first visit asks which book and translation to begin with.
 
+There is no daily quota. Keep going learns the next new verse and first warms up with the three verses that have faded most since you last reviewed them. If more have faded, a separate button refreshes them all, whenever you like.
+
 From the repo root:
 
 ```bash

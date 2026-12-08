@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBook, type Verse } from '../lib/bible'
+import type { Progress } from '../lib/memory'
 import { PageView } from './PageView'
 
 const fetchChapter = vi.hoisted(() => vi.fn())
@@ -23,12 +24,12 @@ const held = () => {
   return { promise, finish }
 }
 
-const page = (translation: string, code = 'EPH') => (
+const page = (translation: string, code = 'EPH', progress: Progress = {}) => (
   <PageView
     book={getBook(code)}
     chapter={1}
     translation={translation}
-    progress={{}}
+    progress={progress}
     theme="dark"
     onBook={() => {}}
     onChapter={() => {}}
@@ -205,5 +206,61 @@ describe('copying from the verse slip', () => {
 
     expect(await navigator.clipboard.readText()).toBe('BSB words of 1:1. BSB words of 1:2.\n— Ephesians 1:1–2 (BSB)')
     expect(await screen.findByRole('status')).toHaveTextContent('Copied Ephesians 1:1–2')
+  })
+
+  describe('when verses fade', () => {
+    const chapterOf = (count: number): Verse[] =>
+      Array.from({ length: count }, (_, i) => ({ chapter: 1, verse: i + 1, text: `Words of 1:${i + 1}.` }))
+    // Verses 1..n learned, verse k due k days ago, so the lowest numbers faded least.
+    const fadedFor = (count: number): Progress =>
+      Object.fromEntries(
+        Array.from({ length: count }, (_, i) => [
+          `BSB:EPH:1:${i + 1}`,
+          { stage: 7, box: 2, due: `2026-01-${String(28 - i).padStart(2, '0')}`, lapses: 0 },
+        ]),
+      )
+
+    it('shows no due count, only how many verses are kept', async () => {
+      fetchChapter.mockResolvedValue(chapterOf(6))
+      render(page('BSB', 'EPH', fadedFor(5)))
+      await screen.findByText(/Words of 1:1/)
+
+      expect(document.querySelector('.tally')).toHaveTextContent('5 verses by heart')
+      expect(screen.queryByText(/due/i)).not.toBeInTheDocument()
+    })
+
+    it('keeps going with the three most faded verses, then the next new one', async () => {
+      fetchChapter.mockResolvedValue(chapterOf(6))
+      render(page('BSB', 'EPH', fadedFor(5)))
+      await screen.findByText(/Words of 1:1/)
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Keep going' }))
+      expect(onStart).toHaveBeenCalledWith([
+        { kind: 'review', chapter: 1, from: 3, to: 3 },
+        { kind: 'review', chapter: 1, from: 4, to: 4 },
+        { kind: 'review', chapter: 1, from: 5, to: 5 },
+        { kind: 'learn', chapter: 1, from: 6, to: 6 },
+      ])
+    })
+
+    it('offers the rest as an optional refresh of every fading verse', async () => {
+      fetchChapter.mockResolvedValue(chapterOf(6))
+      render(page('BSB', 'EPH', fadedFor(5)))
+      await screen.findByText(/Words of 1:1/)
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Refresh 5 fading verses' }))
+      expect(onStart).toHaveBeenCalledWith(
+        [1, 2, 3, 4, 5].map((v) => ({ kind: 'review', chapter: 1, from: v, to: v })),
+      )
+    })
+
+    it('needs no separate refresh while the warm-up covers every fading verse', async () => {
+      fetchChapter.mockResolvedValue(chapterOf(6))
+      render(page('BSB', 'EPH', fadedFor(2)))
+      await screen.findByText(/Words of 1:1/)
+
+      expect(screen.getByRole('button', { name: 'Keep going' })).toBeEnabled()
+      expect(screen.queryByRole('button', { name: /^Refresh/ })).not.toBeInTheDocument()
+    })
   })
 })
