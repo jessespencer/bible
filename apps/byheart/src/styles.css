@@ -1627,6 +1627,11 @@ kbd {
   color: transparent;
 }
 
+.w-drafting.r-initial > .core {
+  color: transparent;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink) 38%, transparent);
+}
+
 .w-drafting.r-ghost .p,
 .draft-rest {
   opacity: 0.62;

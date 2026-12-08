@@ -74,6 +74,82 @@ describe('TypedStage Tab', () => {
   })
 })
 
+describe('TypedStage with whole words over first letters', () => {
+  const initials = () => {
+    render(
+      <TypedStage
+        tokens={tokens}
+        lines={senseLines(tokens)}
+        reveal="initial"
+        targets={tokens.map((t) => t.id)}
+        typing="words"
+        onDone={vi.fn()}
+      />,
+    )
+    return screen.getByLabelText('Type each word')
+  }
+
+  it('shows what is typed over the current word', async () => {
+    const input = initials()
+    await userEvent.type(input, 'Gra')
+    expect(document.querySelector('.w-current .draft')).toHaveTextContent('Gra')
+  })
+
+  it('takes the whole word', async () => {
+    const input = initials()
+    await userEvent.type(input, 'Grace ')
+    expect(document.querySelector('.w-done')).toHaveTextContent('Grace')
+  })
+
+  it('takes the word without the first letter already shown', async () => {
+    const input = initials()
+    await userEvent.type(input, 'race o ')
+    expect(document.querySelectorAll('.w-done')).toHaveLength(2)
+    expect(document.querySelector('.w-helped, .w-typo')).toBeNull()
+  })
+})
+
+describe('TypedStage going back', () => {
+  const practise = (canRedo: boolean) => {
+    render(
+      <TypedStage
+        tokens={tokens}
+        lines={senseLines(tokens)}
+        reveal="ghost"
+        targets={tokens.map((t) => t.id)}
+        typing="words"
+        canRedo={canRedo}
+        onDone={vi.fn()}
+      />,
+    )
+    return screen.getByLabelText('Type each word')
+  }
+
+  it('steps back to a peeked word on Backspace and lets it be typed again', async () => {
+    const input = practise(true)
+    await userEvent.type(input, '{Tab}')
+    expect(document.querySelector('.w-helped')).toHaveTextContent('Grace')
+    await userEvent.type(input, '{Backspace}')
+    expect(document.querySelector('.w-helped')).toBeNull()
+    expect(document.querySelector('.w-current')).toHaveTextContent('Grace')
+    await userEvent.type(input, 'Grace ')
+    expect(document.querySelector('.w-done')).toHaveTextContent('Grace')
+  })
+
+  it('only erases letters while a word is being typed', async () => {
+    const input = practise(true)
+    await userEvent.type(input, 'Grace to{Backspace}')
+    expect(input).toHaveValue('t')
+    expect(document.querySelector('.w-done')).toHaveTextContent('Grace')
+  })
+
+  it('does not go back in a test', async () => {
+    const input = practise(false)
+    await userEvent.type(input, '{Tab}{Backspace}')
+    expect(document.querySelector('.w-helped')).toHaveTextContent('Grace')
+  })
+})
+
 describe('ReciteStage', () => {
   // A stand-in for the browser's recogniser that lets a test say what it heard.
   class FakeRecognition {

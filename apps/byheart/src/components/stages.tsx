@@ -20,6 +20,8 @@ interface TypedStageProps {
   typing: Typing
   verseNumbers?: number[]
   onDone: (helped: Set<number>, typos: Set<number>) => void
+  // Practising, Backspace on an empty word steps back to the one before to type it again.
+  canRedo?: boolean
   onProgress?: (progress: TypedProgress) => void
   onSpeak?: () => void
   onTyping?: (typing: Typing) => void
@@ -28,7 +30,7 @@ interface TypedStageProps {
 // One engine for every typing stage. They differ only in what is left on the page, and in
 // whether you type each word whole or only its first letter.
 export const TypedStage = (props: TypedStageProps) => {
-  const { tokens, lines, reveal, targets, typing, verseNumbers, onDone, onProgress, onSpeak, onTyping } = props
+  const { tokens, lines, reveal, targets, typing, verseNumbers, onDone, canRedo, onProgress, onSpeak, onTyping } = props
   const [position, setPosition] = useState(0)
   const [helped, setHelped] = useState<Set<number>>(new Set())
   const [typos, setTypos] = useState<Set<number>>(new Set())
@@ -67,6 +69,22 @@ export const TypedStage = (props: TypedStageProps) => {
     if (state.position === targets.length) onDone(state.helped, state.typos)
   }
 
+  // Back to the word before, its peek or slip forgotten, to try it afresh.
+  const back = () => {
+    const state = live.current
+    if (state.position === 0 || state.position >= targets.length) return
+    state.position -= 1
+    state.misses = 0
+    const id = targets[state.position]
+    state.helped.delete(id)
+    state.typos.delete(id)
+    setHelped(new Set(state.helped))
+    setTypos(new Set(state.typos))
+    setPosition(state.position)
+    setDraft('')
+    onProgress?.({ reached: state.position, helped: state.helped, typos: state.typos })
+  }
+
   const miss = () => {
     const state = live.current
     const id = targets[state.position]
@@ -84,11 +102,21 @@ export const TypedStage = (props: TypedStageProps) => {
     miss()
   }
 
+  // Where the first letter is already on the page, typing only the rest of the word counts too.
+  const judge = (id: number, text: string) => {
+    const word = tokens[id].word
+    const verdict = judgeWord(word, text)
+    if (verdict === 'right' || reveal !== 'initial' || !cleanWord(text)) return verdict
+    // Checked before a typo, or "race" for "Grace" would count as one letter wrong.
+    const rest = judgeWord(word, `${word.charAt(0)}${text.trim()}`)
+    return rest === 'wrong' ? verdict : rest
+  }
+
   const submit = (text: string) => {
     const state = live.current
     if (!cleanWord(text) || state.position >= targets.length) return
     const id = targets[state.position]
-    const verdict = judgeWord(tokens[id].word, text)
+    const verdict = judge(id, text)
     if (verdict === 'wrong') return miss()
     if (verdict === 'typo') {
       state.typos.add(id)
@@ -106,7 +134,7 @@ export const TypedStage = (props: TypedStageProps) => {
     parts.forEach(submit)
     const state = live.current
     const last = state.position === targets.length - 1
-    if (last && judgeWord(tokens[targets[state.position]].word, rest) === 'right') return step(false)
+    if (last && judge(targets[state.position], rest) === 'right') return step(false)
     setDraft(rest)
   }
 
@@ -149,8 +177,11 @@ export const TypedStage = (props: TypedStageProps) => {
             // spelled right is taken as typed, not marked as peeked.
             const state = live.current
             const id = targets[state.position]
-            if (words && id !== undefined && judgeWord(tokens[id].word, draft) !== 'wrong') submit(draft)
+            if (words && id !== undefined && judge(id, draft) !== 'wrong') submit(draft)
             else step(true)
+          } else if (e.key === 'Backspace' && canRedo && !(words && draft)) {
+            e.preventDefault()
+            back()
           } else if (e.key === 'Enter' && words) {
             e.preventDefault()
             submit(draft)

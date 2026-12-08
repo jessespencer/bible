@@ -15,7 +15,8 @@ interface WordProps {
 const Word = memo(({ token, state, reveal, shaking, draft }: WordProps) => {
   const inked = state === 'done' || state === 'helped' || state === 'typo' || state === 'plain'
   const classes = ['w', `w-${state}`, inked ? '' : `r-${reveal}`, shaking ? 'w-wrong' : '', draft ? 'w-drafting' : '']
-  const firstLetterShown = !inked && reveal === 'initial'
+  // While you type a word, your letters take its place, the shown first letter included.
+  const firstLetterShown = !inked && reveal === 'initial' && !draft
   return (
     <span className={classes.join(' ')} data-word={token.id}>
       {token.before && <span className="p">{token.before}</span>}
