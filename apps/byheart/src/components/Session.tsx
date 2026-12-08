@@ -403,6 +403,7 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
         typing={typing}
         verseNumbers={verseNumbers}
         onDone={finishTyped}
+        canRedo={!isTest}
         onProgress={isTest ? (p) => (typedSoFar.current = p) : undefined}
         onSpeak={!isTest && speakable && (stage === 'bare' || stage === 'thread') ? () => setSpeaking(true) : undefined}
         onTyping={isTest ? undefined : (t) => changeSettings({ typing: t })}
