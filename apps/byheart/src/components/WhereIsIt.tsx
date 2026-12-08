@@ -11,6 +11,8 @@ interface WhereIsItProps {
   book: Book
   translation: string
   progress: Progress
+  // Where Back lands, by name, e.g. "Ephesians 2".
+  returnTo: string
   onExit: () => void
 }
 
@@ -30,7 +32,7 @@ const NOTES: Record<PlaceGrade, string> = {
   miss: 'It will come round again.',
 }
 
-export const WhereIsIt = ({ book, translation, progress, onExit }: WhereIsItProps) => {
+export const WhereIsIt = ({ book, translation, progress, onExit, returnTo }: WhereIsItProps) => {
   const [queue, setQueue] = useState(() => whereRound(progress, translation, book.code))
   const [index, setIndex] = useState(0)
   const [text, setText] = useState<{ chapter: number; part: number; verses: Verse[] }>()
@@ -142,7 +144,7 @@ export const WhereIsIt = ({ book, translation, progress, onExit }: WhereIsItProp
       <main className="session">
         <p className="session-message">{loadError}</p>
         <button type="button" className="quiet" onClick={onExit}>
-          Back to the page
+          Back to {returnTo}
         </button>
       </main>
     )
@@ -159,7 +161,7 @@ export const WhereIsIt = ({ book, translation, progress, onExit }: WhereIsItProp
           {tally.close > 0 && `, ${tally.close} within a verse`}.
         </p>
         <button type="button" className="primary" onClick={onExit}>
-          Back to the page
+          Back to {returnTo}
         </button>
         <button type="button" className="quiet" onClick={restart}>
           Another round

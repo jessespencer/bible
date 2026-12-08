@@ -19,7 +19,7 @@ const chapterOf = (chapter: number, length: number): Verse[] =>
   Array.from({ length }, (_, i) => ({ chapter, verse: i + 1, text: `Words of ${chapter}:${i + 1}.` }))
 
 const renderDrill = async (progress: Progress = { 'BSB:EPH:2:8': known }, code = 'EPH') => {
-  render(<WhereIsIt book={getBook(code)} translation="BSB" progress={progress} onExit={onExit} />)
+  render(<WhereIsIt book={getBook(code)} translation="BSB" progress={progress} onExit={onExit} returnTo="Ephesians 2" />)
   await screen.findByRole('group')
   return userEvent.setup()
 }
@@ -114,8 +114,9 @@ describe('WhereIsIt', () => {
 
   it('skips a verse this translation does not have', async () => {
     fetchChapter.mockImplementation(async (_: string, __: unknown, chapter: number) => chapterOf(chapter, 5))
-    render(<WhereIsIt book={getBook('EPH')} translation="BSB" progress={{ 'BSB:EPH:2:8': known }} onExit={onExit} />)
+    render(<WhereIsIt book={getBook('EPH')} translation="BSB" progress={{ 'BSB:EPH:2:8': known }} onExit={onExit} returnTo="Ephesians 2" />)
     expect(await screen.findByRole('heading', { name: 'It holds.' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Back to Ephesians 2' })).toBeInTheDocument()
   })
 
   it('fetches only the chapter it is asking about', async () => {
@@ -126,7 +127,7 @@ describe('WhereIsIt', () => {
 
   it('says so when the chapter cannot be reached', async () => {
     fetchChapter.mockRejectedValue(new Error('Could not reach Ephesians 2.'))
-    render(<WhereIsIt book={getBook('EPH')} translation="BSB" progress={{ 'BSB:EPH:2:8': known }} onExit={onExit} />)
+    render(<WhereIsIt book={getBook('EPH')} translation="BSB" progress={{ 'BSB:EPH:2:8': known }} onExit={onExit} returnTo="Ephesians 2" />)
     expect(await screen.findByText('Could not reach Ephesians 2.')).toBeInTheDocument()
   })
 
@@ -140,7 +141,7 @@ describe('WhereIsIt', () => {
     fetchChapter.mockImplementation(async () =>
       Array.from({ length: 8 }, (_, i) => ({ chapter: 1, verse: 10 + i, text: `Words of 1:${10 + i}.` })),
     )
-    render(<WhereIsIt book={getBook('JUD')} translation="ESV" progress={{ 'ESV:JUD:1:12': known }} onExit={onExit} />)
+    render(<WhereIsIt book={getBook('JUD')} translation="ESV" progress={{ 'ESV:JUD:1:12': known }} onExit={onExit} returnTo="Jude" />)
     await screen.findByRole('group')
     expect(fetchChapter).toHaveBeenCalledWith('ESV', expect.anything(), 1, 1)
     expect(screen.getAllByRole('button', { name: /^Verse \d+$/ })).toHaveLength(25)

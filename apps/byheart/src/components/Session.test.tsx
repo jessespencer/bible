@@ -23,6 +23,7 @@ const recite = async (translation: string) => {
       progress={{}}
       onRecord={() => {}}
       onExit={() => {}}
+      returnTo="Ephesians 1"
     />,
   )
   await userEvent.click(screen.getByRole('button', { name: 'Begin' }))
@@ -77,6 +78,7 @@ describe('A recital as a test', () => {
         progress={{}}
         onRecord={onRecord}
         onExit={() => {}}
+        returnTo="Ephesians 1"
       />,
     )
     expect(await screen.findByRole('heading', { name: 'Jude 1:1–25' })).toBeInTheDocument()

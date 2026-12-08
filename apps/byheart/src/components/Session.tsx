@@ -36,6 +36,8 @@ interface SessionProps {
   translation: string
   progress: Progress
   onRecord: (key: string, update: (record: VerseRecord) => VerseRecord) => void
+  // Where Back lands, by name, e.g. "Ephesians 2".
+  returnTo: string
   onExit: () => void
   section?: { name: string; onNext?: () => void }
 }
@@ -56,7 +58,7 @@ const emptyTyped = (): TypedProgress => ({ reached: 0, helped: new Set(), typos:
 
 const withoutText = (score: VerseScore): VerseScore => ({ ...score, tokens: undefined, missedIds: undefined, typoIds: undefined })
 
-export const Session = ({ items: asked, book, translation, progress, onRecord, onExit, section }: SessionProps) => {
+export const Session = ({ items: asked, book, translation, progress, onRecord, onExit, returnTo, section }: SessionProps) => {
   // A run across an ESV chapter printed in parts recites one part at a time, as the page shows it.
   const items = useMemo(() => splitAtParts(translation, book, asked), [translation, book, asked])
   // A recital is a test: it waits for you to begin, can be stopped anywhere, and ends in a score.
@@ -263,7 +265,7 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
     finishTest()
   }
 
-  const backLabel = section ? 'Back to the structure' : 'Back to the page'
+  const backLabel = section ? 'Back to the structure' : `Back to ${returnTo}`
 
   if (loadError) {
     return (
