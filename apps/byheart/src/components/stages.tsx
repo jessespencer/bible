@@ -315,37 +315,68 @@ export const VanishStage = ({ tokens, lines, seed, onDone }: VanishStageProps) =
   const next = () => (finalRound ? onDone() : setRound(round + 1))
   const nextRef = useRef(next)
   nextRef.current = next
+  const stage = useRef<HTMLDivElement>(null)
+  const primary = useRef<HTMLButtonElement>(null)
+  const peekButton = useRef<HTMLButtonElement>(null)
 
+  // Start on the main button, so the keys below act on this stage rather than the menu above.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'Space' || e.key === 'Enter') {
+    primary.current?.focus({ preventScroll: true })
+  }, [])
+
+  // Hold Tab to peek, as Tab peeks in the typing stages. Shift+Tab still leaves for the menu.
+  // Holding Space or Enter on the peek button peeks too.
+  useEffect(() => {
+    const here = () => {
+      const active = document.activeElement
+      return !active || active === document.body || !!stage.current?.contains(active)
+    }
+    const onPeekButton = (e: KeyboardEvent) =>
+      e.target === peekButton.current && (e.code === 'Space' || e.key === 'Enter')
+    const onDown = (e: KeyboardEvent) => {
+      if ((e.key === 'Tab' && !e.shiftKey && here()) || onPeekButton(e)) {
+        e.preventDefault()
+        setPeeking(true)
+      } else if (e.code === 'Space' || e.key === 'Enter') {
         e.preventDefault()
         if (!e.repeat) nextRef.current()
       }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const onUp = (e: KeyboardEvent) => {
+      if (e.key === 'Tab' || onPeekButton(e)) setPeeking(false)
+    }
+    const stop = () => setPeeking(false)
+    window.addEventListener('keydown', onDown)
+    window.addEventListener('keyup', onUp)
+    window.addEventListener('blur', stop)
+    return () => {
+      window.removeEventListener('keydown', onDown)
+      window.removeEventListener('keyup', onUp)
+      window.removeEventListener('blur', stop)
+    }
   }, [])
 
   return (
-    <div className="vanish">
+    <div className="vanish" ref={stage}>
       <PassageText
         lines={lines}
         reveal="blank"
         stateOf={(t) => (hidden.has(t.id) && !peeking ? 'gone' : 'plain')}
       />
       <div className="stage-tools">
-        <button type="button" className="primary" onClick={next}>
+        <button ref={primary} type="button" className="primary" onClick={next}>
           {finalRound ? 'I said it' : round === 0 ? 'I said it. Let some go' : 'Again. Let more go'}
         </button>
         <button
+          ref={peekButton}
           type="button"
           className="quiet"
+          aria-pressed={peeking}
           onPointerDown={() => setPeeking(true)}
           onPointerUp={() => setPeeking(false)}
           onPointerLeave={() => setPeeking(false)}
         >
-          Hold to peek
+          Hold to peek <kbd>Tab</kbd>
         </button>
       </div>
     </div>
