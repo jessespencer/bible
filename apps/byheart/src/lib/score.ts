@@ -72,7 +72,50 @@ export const sounds = (expected: string, heard: string) => {
   return expected.slice(0, 3) === heard.slice(0, 3)
 }
 
-const heardWords = (transcript: string) => transcript.split(/\s+/).map(cleanWord).filter(Boolean)
+// Unstressed little words a speech engine writes one for another: "Father in the Lord" for
+// "Father and the Lord", "himself his sons" for "himself as sons". Unlike homophones these are
+// different words, so one only stands for another where the words either side were heard.
+const WEAK_SWAPS = [
+  ['and', 'in', 'an'],
+  ['as', 'is', 'his', 'has'],
+  ['of', 'a'],
+]
+const weakGroup = new Map<string, number>()
+WEAK_SWAPS.forEach((group, i) => group.forEach((word) => weakGroup.set(word, i)))
+
+export const weakSwap = (expected: string, heard: string) => {
+  const group = weakGroup.get(expected)
+  return group !== undefined && group === weakGroup.get(heard)
+}
+
+// Speech engines write "I have" as "I've". Spelled out, each half lines up with its own word.
+// Only pronouns expand on 's, so "God's" stays one word.
+const CONTRACTED: [RegExp, string][] = [
+  [/^(can)['’]t$/i, '$1 not'],
+  [/^won['’]t$/i, 'will not'],
+  [/^(\p{L}+)n['’]t$/iu, '$1 not'],
+  [/^(\p{L}+)['’]ve$/iu, '$1 have'],
+  [/^(\p{L}+)['’]ll$/iu, '$1 will'],
+  [/^(\p{L}+)['’]re$/iu, '$1 are'],
+  [/^(i)['’]m$/i, '$1 am'],
+  [/^let['’]s$/i, 'let us'],
+  [/^(it|he|she|that|there|here|what|who|where)['’]s$/i, '$1 is'],
+]
+
+const spellOut = (word: string) => {
+  for (const [pattern, full] of CONTRACTED) if (pattern.test(word)) return word.replace(pattern, full).split(' ')
+  return [word]
+}
+
+// A contraction the text itself uses ("don't" in some translations) is left as it was said.
+const heardWords = (transcript: string, words: string[] = []) => {
+  const inText = new Set(words)
+  return transcript
+    .split(/\s+/)
+    .flatMap((word) => (inText.has(cleanWord(word)) ? [word] : spellOut(word)))
+    .map(cleanWord)
+    .filter(Boolean)
+}
 
 const LOOKAHEAD = 4
 // A few words heard just ahead are enough to move on past a skipped phrase. Further off they
@@ -92,14 +135,18 @@ export const DROPPED_LENGTH = 4
 // it jumps to them.
 export const alignSpeech = (tokens: Token[], transcript: string) => {
   const words = tokens.map((t) => cleanWord(t.word))
-  const heard = heardWords(transcript)
+  const heard = heardWords(transcript, words)
   const skipped = new Set<number>()
   let position = 0
   // Whether the word heard before this one was matched, so nothing stray was said in between.
   let lastMatched = true
-  const moveTo = (index: number) => {
-    const dropped = index - position === 1 && lastMatched && position > 0 && words[position].length <= DROPPED_LENGTH
-    if (dropped) return
+  // Whether the word heard before that was matched, so a stray word sat between two heard ones.
+  let matchedBeforeLast = true
+  const moveTo = (index: number, h: number) => {
+    const oneOver = index - position === 1 && position > 0
+    const dropped = oneOver && lastMatched && words[position].length <= DROPPED_LENGTH
+    const swapped = oneOver && !lastMatched && matchedBeforeLast && weakSwap(words[position], heard[h - 1])
+    if (dropped || swapped) return
     for (let s = position; s < index; s++) skipped.add(tokens[s].id)
   }
   const jump = (h: number, length: number, reach: number) => {
@@ -117,12 +164,14 @@ export const alignSpeech = (tokens: Token[], transcript: string) => {
   heard.forEach((word, h) => {
     for (let i = position; i < Math.min(position + LOOKAHEAD, tokens.length); i++) {
       if (sounds(words[i], word)) {
-        moveTo(i)
+        moveTo(i, h)
         position = i + 1
+        matchedBeforeLast = lastMatched
         lastMatched = true
         return
       }
     }
+    matchedBeforeLast = lastMatched
     lastMatched = jump(h, NEAR_RUN, NEAR_REACH) || jump(h, RESYNC_RUN, RESYNC_REACH)
   })
   return { position, skipped }
@@ -147,7 +196,7 @@ export const emptyHeard = (): HeardLive => ({ matched: new Set(), position: 0, h
 export const logRecital = (tokens: Token[], transcript: string, live: HeardLive, score: { reached: number; missed: Set<number> }) => {
   console.info('By Heart spoken test', {
     words: tokens.length,
-    heardWords: heardWords(transcript).length,
+    heardWords: heardWords(transcript, tokens.map((t) => cleanWord(t.word))).length,
     liveMatched: live.matched.size,
     hinted: live.hinted.size,
     livePosition: live.position,
@@ -180,7 +229,7 @@ const RESUME_RUN = 8
  */
 export const scoreSpeech = (tokens: Token[], transcript: string, finished = false, live: HeardLive = emptyHeard()) => {
   const words = tokens.map((t) => cleanWord(t.word))
-  const heard = heardWords(transcript)
+  const heard = heardWords(transcript, words)
   const n = heard.length
   const m = words.length
   const width = m + 1
@@ -239,7 +288,10 @@ export const scoreSpeech = (tokens: Token[], transcript: string, finished = fals
   for (let t = 1; t < reached - 1; t++) {
     const before = heardAt.get(t - 1)
     const after = heardAt.get(t + 1)
-    if (!hit.has(t) && words[t].length <= DROPPED_LENGTH && before !== undefined && after === before + 1) hit.add(t)
+    if (hit.has(t) || before === undefined) continue
+    if (words[t].length <= DROPPED_LENGTH && after === before + 1) hit.add(t)
+    // A weak word heard as another ("in" for "and") with both neighbours heard either side of it.
+    if (after === before + 2 && weakSwap(words[t], heard[before + 1])) hit.add(t)
   }
   const missed = new Set<number>()
   for (let t = 0; t < reached; t++) if (!hit.has(t) || live.hinted.has(tokens[t].id)) missed.add(tokens[t].id)

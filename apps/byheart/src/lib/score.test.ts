@@ -83,6 +83,32 @@ describe('words the speech engine loses', () => {
     expect([...scoreSpeech(verse, said).missed].map((id) => verse[id].word)).toEqual(['your'])
   })
 
+  it('takes a weak word heard as another between two heard words as said', () => {
+    const blessed = tokenize(['Grace to you and peace from God our Father and the Lord Jesus Christ, who has blessed us'])
+    const said = 'grace to you and peace from God our father in the Lord Jesus Christ who is blessed us'
+    expect(alignSpeech(blessed, said).skipped.size).toBe(0)
+    expect(scoreSpeech(blessed, said).missed.size).toBe(0)
+  })
+
+  it('still misses a word swapped for one that is not a weak stand-in', () => {
+    const glory = tokenize(['the Father of glory, may give you the Spirit of wisdom'])
+    const said = 'the father of glory might give you the spirit of wisdom'
+    expect([...scoreSpeech(glory, said).missed].map((id) => glory[id].word)).toEqual(['may'])
+  })
+
+  it('spells out a contraction so each half meets its own word', () => {
+    const heard = tokenize(['For this reason, because I have heard of your faith'])
+    const said = "for this reason because I've heard of your faith"
+    expect(alignSpeech(heard, said).skipped.size).toBe(0)
+    expect(scoreSpeech(heard, said).missed.size).toBe(0)
+  })
+
+  it("keeps a contraction the text itself uses, and never splits a possessive", () => {
+    const own = tokenize(["Don't be afraid, for it's God's will"])
+    const said = "don't be afraid for it's God's will"
+    expect(scoreSpeech(own, said).missed.size).toBe(0)
+  })
+
   it('still misses a longer word left out', () => {
     const said = 'having the eyes of your hearts that you may know'
     expect([...scoreSpeech(verse, said).missed].map((id) => verse[id].word)).toEqual(['enlightened'])
