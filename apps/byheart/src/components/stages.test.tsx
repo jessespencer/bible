@@ -164,7 +164,7 @@ describe('TypedStage going back', () => {
 
 describe('VanishStage', () => {
   const vanish = (onDone = vi.fn()) => {
-    render(<VanishStage tokens={tokens} lines={senseLines(tokens)} seed={1} onDone={onDone} />)
+    render(<VanishStage tokens={tokens} lines={senseLines(tokens)} seed="test" onDone={onDone} />)
     return onDone
   }
   const gone = () => document.querySelectorAll('.w-gone').length
