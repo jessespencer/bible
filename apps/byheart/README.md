@@ -18,11 +18,11 @@ Press `b` for the contents and `t` for translations. In the contents, type to na
 
 ## Reciting as a test
 
-Reciting a chapter, the book, a selection of verses or a section of the structure map is a test. Choose how to recite it first: said aloud (where the browser can listen), typed word by word, or typed by first letters. A bar with a clock and a Stop button floats at the foot of the screen while it runs; in a spoken test it also shows a meter that moves with your voice, so you can see the microphone hearing you.
+Reciting a chapter, the book, a selection of verses or a section of the structure map is a test. Choose how to recite it first: said aloud (where the browser can listen), typed word by word, or typed by first letters. A bar with a clock and a Stop button floats at the foot of the screen while it runs; in a spoken test it also shows a meter that moves with your voice, so you can see the microphone hearing you. If a word escapes you mid-recital, Next word shows it without saying it for you; it counts as missed.
 
 Stop wherever you like. A verse is scored once you reach three quarters of it, and verses you did not reach are left as they were, so reciting Ephesians 1:1–20 out of chapter 1 needs no setup. The score counts the words you recalled without help, verse by verse, and prints the verses that slipped with the missed words marked. It also shows your best and last score for the same passage recited the same way.
 
-A spoken test is scored once it is over, by lining the whole transcript up against the text, so a skipped phrase costs only its own words. Typing whole words ignores case and punctuation and allows one slip in a word of five letters or more, marked on the score but not counted against you. Tests grade verses for review the same way a recital always has.
+A spoken test is scored once it is over, by lining the whole transcript up against the text, so a skipped phrase costs only its own words. Saying the opening of a later verse by mistake does not jump you there: the follower waits unless you carry on well into that verse. A short word the speech engine drops ("the", "your") or writes as a homophone ("thee", "where") still counts as said. Typing whole words ignores case and punctuation and allows one slip in a word of five letters or more, marked on the score but not counted against you. Tests grade verses for review the same way a recital always has.
 
 Every typed stage takes whole words by default; any of them can switch to first letters instead, and the choice carries across stages and tests.
 

@@ -206,4 +206,18 @@ describe('ReciteStage', () => {
     expect(live.position).toBe(3)
     expect(live.matched.size).toBe(3)
   })
+
+  it('shows the next word on a hint, without moving on, and counts it as missed', async () => {
+    ;(window as unknown as Record<string, unknown>).SpeechRecognition = FakeRecognition
+    const user = userEvent.setup()
+    const onDone = vi.fn()
+    const { container } = render(<ReciteStage tokens={tokens} lines={senseLines(tokens)} onDone={onDone} />)
+    FakeRecognition.last.hear('grace to you')
+    await user.click(screen.getByRole('button', { name: 'Next word' }))
+    const shown = container.querySelector('[data-word="3"]')!
+    expect(shown).toHaveClass('w-current', 'r-ghost')
+    expect(container.querySelector('[data-word="4"]')).toHaveClass('r-blank')
+    FakeRecognition.last.hear('grace to you and peace from god our father')
+    expect(onDone).toHaveBeenCalledWith(new Set([3]))
+  })
 })

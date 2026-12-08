@@ -1506,6 +1506,13 @@ kbd {
   opacity: 0.62;
 }
 
+/* A word given as a hint while reciting is a prompt, not something you said. */
+.recite .r-ghost {
+  opacity: 1;
+  color: var(--rubric);
+  font-style: italic;
+}
+
 .r-initial .rest,
 .r-shape .core,
 .r-blank .core,
@@ -1830,6 +1837,36 @@ kbd {
   border-radius: 999px;
   color: var(--rubric);
   transition: background 0.2s ease, color 0.2s ease;
+}
+
+.test-banner > .test-hint {
+  height: calc(var(--bar) - 2 * var(--inset));
+  padding: 0 0.2rem calc(2 * var(--caps-drop));
+  margin-right: -0.4rem;
+  /* Stronger than --soft: a control, so it must clear AA on the light paper too. */
+  color: color-mix(in srgb, var(--ink) 74%, transparent);
+  transition: color 0.2s ease;
+}
+
+.test-hint:hover {
+  color: var(--ink);
+}
+
+/* On a phone the bar keeps every control and lets the meter speak for itself. */
+@media (max-width: 30rem) {
+  .test-banner {
+    gap: 0.8rem;
+    padding-left: 1.1rem;
+  }
+
+  .test-live-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .test-stop:hover {

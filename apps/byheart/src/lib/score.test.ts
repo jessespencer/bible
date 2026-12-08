@@ -33,7 +33,71 @@ describe('alignSpeech', () => {
   })
 })
 
+describe('alignSpeech with the wrong opening', () => {
+  const chapter = tokenize([
+    'that we should be holy and blameless before him. In love',
+    'he predestined us for adoption to himself as sons through Jesus Christ, according to the purpose of his will,',
+    'to the praise of his glorious grace, with which he has blessed us in the Beloved.',
+    'In him we have redemption through his blood, the forgiveness of our trespasses,',
+  ])
+  const upTo = (word: string) => chapter.findIndex((t) => t.word === word) + 1
+
+  it('waits where you are when you say the opening of a later verse', () => {
+    const said = 'that we should be holy and blameless before him in him we have'
+    expect(alignSpeech(chapter, said).position).toBe(upTo('In'))
+  })
+
+  it('picks up again when you correct yourself', () => {
+    const said = 'that we should be holy and blameless before him in him we have in love he predestined us'
+    const { position, skipped } = alignSpeech(chapter, said)
+    expect(position).toBe(upTo('us'))
+    expect(skipped.size).toBe(0)
+  })
+
+  it('still follows a real skip once you say on from there', () => {
+    const said = 'that we should be holy and blameless before him in him we have redemption through his'
+    expect(alignSpeech(chapter, said).position).toBe(chapter.findIndex((t) => t.word === 'blood'))
+  })
+})
+
+describe('words the speech engine loses', () => {
+  const verse = tokenize(['having the eyes of your hearts enlightened, that you may know what is the hope'])
+
+  it('takes a short word dropped between two heard words as said', () => {
+    const said = 'having eyes of hearts enlightened'
+    const { position, skipped } = alignSpeech(verse, said)
+    expect(position).toBe(7)
+    expect(skipped.size).toBe(0)
+    expect(scoreSpeech(verse, said).missed.size).toBe(0)
+  })
+
+  it('hears a word written as one that sounds the same', () => {
+    const said = 'having thee eyes of yore hearts enlightened'
+    expect(alignSpeech(verse, said).skipped.size).toBe(0)
+    expect(scoreSpeech(verse, said).missed.size).toBe(0)
+  })
+
+  it('still misses a short word when another was said in its place', () => {
+    const said = 'having the eyes of my hearts enlightened'
+    expect([...alignSpeech(verse, said).skipped].map((id) => verse[id].word)).toEqual(['your'])
+    expect([...scoreSpeech(verse, said).missed].map((id) => verse[id].word)).toEqual(['your'])
+  })
+
+  it('still misses a longer word left out', () => {
+    const said = 'having the eyes of your hearts that you may know'
+    expect([...scoreSpeech(verse, said).missed].map((id) => verse[id].word)).toEqual(['enlightened'])
+  })
+})
+
 describe('scoreSpeech', () => {
+  it('counts a word shown as a hint as missed', () => {
+    const live = emptyHeard()
+    live.hinted.add(4)
+    const { missed } = scoreSpeech(passage, 'in him we have redemption through his blood')
+    expect(missed.size).toBe(0)
+    expect([...scoreSpeech(passage, 'in him we have redemption through his blood', false, live).missed]).toEqual([4])
+  })
+
   it('costs a skipped phrase only its own words', () => {
     const { reached, missed } = scoreSpeech(passage, 'in him we have the forgiveness of our trespasses', false)
     expect(reached).toBe(13)
