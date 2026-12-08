@@ -81,6 +81,7 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
   })
   const [outcome, setOutcome] = useState<{ scores: VerseScore[]; previous?: TestRecord }>()
   const [micProblem, setMicProblem] = useState('')
+  const [hintRequests, setHintRequests] = useState(0)
   const scores = useRef<VerseScore[]>([])
   const typedSoFar = useRef<TypedProgress>(emptyTyped())
   const heardSoFar = useRef({ transcript: '', live: emptyHeard() })
@@ -390,6 +391,7 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
           onHeard={(transcript, live) => (heardSoFar.current = { transcript, live })}
           onCancel={isTest ? undefined : () => setSpeaking(false)}
           onProblem={isTest ? setMicProblem : undefined}
+          hintRequests={hintRequests}
         />
       )
     }
@@ -461,6 +463,7 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
             startedAt={test.startedAt}
             onStop={stop}
             listening={testMode === 'speaking' ? micProblem : undefined}
+            onHint={testMode === 'speaking' && !micProblem ? () => setHintRequests((n) => n + 1) : undefined}
           />
         )
       ) : (

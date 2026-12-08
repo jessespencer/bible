@@ -30,9 +30,44 @@ export const judgeWord = (expected: string, typed: string): 'right' | 'typo' | '
   return 'wrong'
 }
 
+// Words a speech engine writes one way for another that sounds the same. ("You're" and "we're"
+// already lose their apostrophes and match "your" and "were".)
+const HOMOPHONES = [
+  ['the', 'thee', 'da'],
+  ['your', 'yore', 'yer'],
+  ['were', 'where', 'whir'],
+  ['their', 'there', 'theyre'],
+  ['to', 'too', 'two'],
+  ['for', 'four', 'fore'],
+  ['him', 'hymn'],
+  ['know', 'no'],
+  ['knew', 'new'],
+  ['son', 'sun'],
+  ['our', 'hour', 'are'],
+  ['one', 'won'],
+  ['by', 'buy', 'bye'],
+  ['through', 'threw', 'thru'],
+  ['peace', 'piece'],
+  ['which', 'witch'],
+  ['whole', 'hole'],
+  ['holy', 'wholly'],
+  ['right', 'write', 'rite'],
+  ['heard', 'herd'],
+  ['made', 'maid'],
+  ['might', 'mite'],
+  ['seen', 'scene'],
+  ['so', 'sow', 'sew'],
+  ['in', 'inn'],
+  ['an', 'and'],
+]
+const soundsLike = new Map<string, number>()
+HOMOPHONES.forEach((group, i) => group.forEach((word) => soundsLike.set(word, i)))
+
 // Forgiving match: speech engines hear "unto" as "onto", so a close spelling counts.
 export const sounds = (expected: string, heard: string) => {
   if (expected === heard) return true
+  const group = soundsLike.get(expected)
+  if (group !== undefined && group === soundsLike.get(heard)) return true
   if (expected.length < 4 || heard.length < 4) return false
   return expected.slice(0, 3) === heard.slice(0, 3)
 }
@@ -40,35 +75,55 @@ export const sounds = (expected: string, heard: string) => {
 const heardWords = (transcript: string) => transcript.split(/\s+/).map(cleanWord).filter(Boolean)
 
 const LOOKAHEAD = 4
+// A few words heard just ahead are enough to move on past a skipped phrase. Further off they
+// prove little: "in him we" opens many verses, so saying the wrong opening must not carry you
+// past whole verses. Only a longer run, said on from there, shows you really are further on.
+const NEAR_REACH = 12
+const NEAR_RUN = 3
 const RESYNC_REACH = 80
+const RESYNC_RUN = 6
 
-// Follows a recital live. It keeps close to the last word it matched, but when three words
-// in a row are heard further on, the reciter has skipped ahead and it jumps to them.
+// Speech engines often drop a short word said quickly ("the", "your", "were"). One left out
+// between two words heard right after each other is taken as said.
+export const DROPPED_LENGTH = 4
+
+// Follows a recital live. It keeps close to the last word it matched. When a short run of words
+// is heard a little further on, or a long run far further on, the reciter has skipped ahead and
+// it jumps to them.
 export const alignSpeech = (tokens: Token[], transcript: string) => {
   const words = tokens.map((t) => cleanWord(t.word))
   const heard = heardWords(transcript)
   const skipped = new Set<number>()
   let position = 0
+  // Whether the word heard before this one was matched, so nothing stray was said in between.
+  let lastMatched = true
   const moveTo = (index: number) => {
+    const dropped = index - position === 1 && lastMatched && position > 0 && words[position].length <= DROPPED_LENGTH
+    if (dropped) return
     for (let s = position; s < index; s++) skipped.add(tokens[s].id)
+  }
+  const jump = (h: number, length: number, reach: number) => {
+    if (h < length - 1) return false
+    const run = heard.slice(h - length + 1, h + 1)
+    for (let i = position; i + run.length <= Math.min(tokens.length, position + reach); i++) {
+      if (run.every((w, k) => sounds(words[i + k], w))) {
+        for (let s = position; s < i; s++) skipped.add(tokens[s].id)
+        position = i + run.length
+        return true
+      }
+    }
+    return false
   }
   heard.forEach((word, h) => {
     for (let i = position; i < Math.min(position + LOOKAHEAD, tokens.length); i++) {
       if (sounds(words[i], word)) {
         moveTo(i)
         position = i + 1
+        lastMatched = true
         return
       }
     }
-    if (h < 2) return
-    const run = heard.slice(h - 2, h + 1)
-    for (let i = position; i + run.length <= Math.min(tokens.length, position + RESYNC_REACH); i++) {
-      if (run.every((w, k) => sounds(words[i + k], w))) {
-        moveTo(i)
-        position = i + run.length
-        return
-      }
-    }
+    lastMatched = jump(h, NEAR_RUN, NEAR_REACH) || jump(h, RESYNC_RUN, RESYNC_REACH)
   })
   return { position, skipped }
 }
@@ -77,13 +132,15 @@ export const alignSpeech = (tokens: Token[], transcript: string) => {
 export interface HeardLive {
   matched: Set<number>
   position: number
+  // Words shown as a hint. They count as missed, however well they were said after.
+  hinted: Set<number>
   // How the recogniser behaved, for the console log at the end of a spoken test.
   restarts: number
   resets: number
   errors: string[]
 }
 
-export const emptyHeard = (): HeardLive => ({ matched: new Set(), position: 0, restarts: 0, resets: 0, errors: [] })
+export const emptyHeard = (): HeardLive => ({ matched: new Set(), position: 0, hinted: new Set(), restarts: 0, resets: 0, errors: [] })
 
 // A spoken test that scores oddly can be traced from the console: how much was heard, how the
 // recogniser behaved, and how the final score compares with what was matched live.
@@ -92,6 +149,7 @@ export const logRecital = (tokens: Token[], transcript: string, live: HeardLive,
     words: tokens.length,
     heardWords: heardWords(transcript).length,
     liveMatched: live.matched.size,
+    hinted: live.hinted.size,
     livePosition: live.position,
     scoredReached: score.reached,
     scoredMissed: score.missed.size,
@@ -135,6 +193,8 @@ export const scoreSpeech = (tokens: Token[], transcript: string, finished = fals
     }
   }
   const matched: number[] = []
+  // The word heard for each match, to tell a word dropped by the engine from one never said.
+  const heardAt = new Map<number, number>()
   let i = n
   let j = m
   // Where a phrase recurs ("the Lord Jesus Christ" ends one verse and opens the next), several
@@ -145,6 +205,7 @@ export const scoreSpeech = (tokens: Token[], transcript: string, finished = fals
     if (table[i * width + j - 1] === here) j -= 1
     else if (sounds(words[j - 1], heard[i - 1]) && here === table[(i - 1) * width + j - 1] + 1) {
       matched.push(j - 1)
+      heardAt.set(j - 1, i - 1)
       i -= 1
       j -= 1
     } else i -= 1
@@ -174,8 +235,14 @@ export const scoreSpeech = (tokens: Token[], transcript: string, finished = fals
   reached = Math.max(reached, live.position)
   const hit = new Set(matched)
   tokens.forEach((t, index) => live.matched.has(t.id) && hit.add(index))
+  // A short word between two heard one straight after the other was said and lost by the engine.
+  for (let t = 1; t < reached - 1; t++) {
+    const before = heardAt.get(t - 1)
+    const after = heardAt.get(t + 1)
+    if (!hit.has(t) && words[t].length <= DROPPED_LENGTH && before !== undefined && after === before + 1) hit.add(t)
+  }
   const missed = new Set<number>()
-  for (let t = 0; t < reached; t++) if (!hit.has(t)) missed.add(tokens[t].id)
+  for (let t = 0; t < reached; t++) if (!hit.has(t) || live.hinted.has(tokens[t].id)) missed.add(tokens[t].id)
   return { reached, missed }
 }
 

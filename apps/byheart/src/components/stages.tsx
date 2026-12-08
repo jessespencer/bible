@@ -386,13 +386,40 @@ interface ReciteStageProps {
   onCancel?: () => void
   // When given, whatever holds the stage shows the listening state, and the stage does not.
   onProblem?: (problem: string) => void
+  // Counts presses of a hint button held elsewhere (the test bar). Each new press shows a word.
+  hintRequests?: number
 }
 
-export const ReciteStage = ({ tokens, lines, verseNumbers, onDone, onHeard, onCancel, onProblem }: ReciteStageProps) => {
+// How many words ahead hints may show, pressed again and again before any is said.
+const HINT_REACH = 3
+
+export const ReciteStage = ({ tokens, lines, verseNumbers, onDone, onHeard, onCancel, onProblem, hintRequests = 0 }: ReciteStageProps) => {
   const [progress, setProgress] = useState({ position: 0, skipped: new Set<number>() })
   const [problem, setProblem] = useState('')
+  // Words shown by a hint, held until you say your way past them.
+  const [hinted, setHinted] = useState<Set<number>>(() => new Set())
   const latest = useRef({ tokens, onDone, onHeard, onProblem })
   latest.current = { tokens, onDone, onHeard, onProblem }
+  const liveRef = useRef<HeardLive | null>(null)
+  const positionRef = useRef(0)
+  positionRef.current = progress.position
+
+  // Shows the next word not yet shown, a little ahead of where you are. It does not move you on:
+  // you still say it, and it counts as missed.
+  const hint = () => {
+    const position = positionRef.current
+    const next = tokens.slice(position, position + HINT_REACH).find((t) => !hinted.has(t.id))
+    if (!next) return
+    liveRef.current?.hinted.add(next.id)
+    setHinted((h) => new Set(h).add(next.id))
+  }
+  const hintsSeen = useRef(hintRequests)
+  useEffect(() => {
+    if (hintRequests === hintsSeen.current) return
+    hintsSeen.current = hintRequests
+    hint()
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only a new press should show a word
+  }, [hintRequests])
 
   useEffect(() => {
     const Recognition = recognitionClass()
@@ -406,6 +433,7 @@ export const ReciteStage = ({ tokens, lines, verseNumbers, onDone, onHeard, onCa
     let settled = ''
     let settledCount = 0
     const live = emptyHeard()
+    liveRef.current = live
     recognition.continuous = true
     recognition.interimResults = true
     recognition.lang = 'en-US'
@@ -469,12 +497,14 @@ export const ReciteStage = ({ tokens, lines, verseNumbers, onDone, onHeard, onCa
     if (progress.skipped.has(token.id)) return 'helped'
     const at = tokens[progress.position]?.id
     if (token.id === at) return 'current'
-    return token.id < (at ?? Infinity) ? 'done' : 'todo'
+    if (token.id < (at ?? Infinity)) return hinted.has(token.id) ? 'helped' : 'done'
+    return 'todo'
   }
+  const revealOf = (token: Token): Reveal => (hinted.has(token.id) ? 'ghost' : 'blank')
 
   return (
-    <div className="typed">
-      <PassageText lines={lines} reveal="blank" stateOf={stateOf} verseNumbers={verseNumbers} />
+    <div className="typed recite">
+      <PassageText lines={lines} reveal={revealOf} stateOf={stateOf} verseNumbers={verseNumbers} />
       {!onProblem && (
         <div className="stage-tools">
           {problem ? (
@@ -484,6 +514,9 @@ export const ReciteStage = ({ tokens, lines, verseNumbers, onDone, onHeard, onCa
               <VoiceMeter /> Listening
             </span>
           )}
+          <button type="button" className="quiet" onClick={hint} disabled={!!problem}>
+            Next word
+          </button>
           {onCancel && (
             <button type="button" className="quiet" onClick={onCancel}>
               Back to typing

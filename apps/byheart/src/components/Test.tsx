@@ -65,9 +65,11 @@ interface TestBannerProps {
   onStop: () => void
   // Set when the test is spoken: empty while all is well, or what went wrong with the microphone.
   listening?: string
+  // Shows the next word of a spoken test. It counts as missed.
+  onHint?: () => void
 }
 
-export const TestBanner = ({ startedAt, onStop, listening }: TestBannerProps) => {
+export const TestBanner = ({ startedAt, onStop, listening, onHint }: TestBannerProps) => {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
@@ -82,12 +84,17 @@ export const TestBanner = ({ startedAt, onStop, listening }: TestBannerProps) =>
           <span className="test-signal" aria-hidden="true">
             {listening === undefined ? <span className="test-dot" /> : <VoiceMeter />}
           </span>
-          {listening === undefined ? 'Testing' : 'Listening'}
+          <span className="test-live-label">{listening === undefined ? 'Testing' : 'Listening'}</span>
         </span>
       )}
       <span className="test-clock" aria-label="Time so far">
         {clock(Math.max(0, now - startedAt) / 1000)}
       </span>
+      {onHint && (
+        <button type="button" className="test-hint" onClick={onHint}>
+          Next word
+        </button>
+      )}
       <button type="button" className="test-stop" onClick={onStop}>
         <span aria-hidden="true" className="test-stop-mark" />
         Stop
