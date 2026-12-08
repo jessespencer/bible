@@ -47,6 +47,9 @@ interface PageViewProps {
   onWhere?: () => void;
 }
 
+// How many fading verses join a session before the next new one.
+const WARM_UP = 3;
+
 const parseKey = (key: string) => {
   const [, , chapter, verse] = key.split(":");
   return { chapter: Number(chapter), verse: Number(verse) };
@@ -163,21 +166,29 @@ export const PageView = (props: PageViewProps) => {
     key.startsWith(prefix),
   );
   const kept = bookRecords.filter(([, r]) => r.box > 0);
-  const due = bookRecords
+  // Verses past their review date. They are never shown as a count to work through: the
+  // most faded few warm up each session, and the rest wait for an optional refresh.
+  const fading = bookRecords
     .filter(([, r]) => isDue(r))
-    .map(([key]) => parseKey(key))
-    .sort((a, b) => a.chapter - b.chapter || a.verse - b.verse);
+    .sort(([, a], [, b]) => a.due.localeCompare(b.due))
+    .map(([key]) => parseKey(key));
   const recordOf = (verse: number) =>
     progress[verseKey(translation, book.code, chapter, verse)];
   const nextNew = verses.find((v) => !recordOf(v.verse)?.box);
 
-  const todayItems: SessionItem[] = [
-    ...due.map((d) => ({
-      kind: "review" as const,
-      chapter: d.chapter,
-      from: d.verse,
-      to: d.verse,
-    })),
+  const reviewsOf = (refs: { chapter: number; verse: number }[]) =>
+    [...refs]
+      .sort((a, b) => a.chapter - b.chapter || a.verse - b.verse)
+      .map((d) => ({
+        kind: "review" as const,
+        chapter: d.chapter,
+        from: d.verse,
+        to: d.verse,
+      }));
+
+  const warmUp = fading.slice(0, WARM_UP);
+  const keepGoing: SessionItem[] = [
+    ...reviewsOf(warmUp),
     ...(nextNew
       ? [
           {
@@ -189,6 +200,15 @@ export const PageView = (props: PageViewProps) => {
         ]
       : []),
   ];
+  const primaryLabel = warmUp.length
+    ? "Keep going"
+    : nextNew
+      ? `Learn verse ${nextNew.verse}`
+      : opening
+        ? "Opening the book…"
+        : verses.length
+          ? "Every verse here is kept"
+          : "Nothing to learn here";
 
   const start = (items: SessionItem[]) => {
     if (!waiting) props.onStart(items);
@@ -341,28 +361,25 @@ export const PageView = (props: PageViewProps) => {
         <p className="tally">
           <strong>{kept.length}</strong>{" "}
           {kept.length === 1 ? "verse" : "verses"} by heart
-          {due.length > 0 && (
-            <>
-              {" "}
-              · <strong className="rubric">{due.length}</strong> due today
-            </>
-          )}
         </p>
         <div className="hero-actions">
           <button
             type="button"
             className="primary"
-            disabled={!todayItems.length}
-            onClick={() => start(todayItems)}
+            disabled={!keepGoing.length}
+            onClick={() => start(keepGoing)}
           >
-            {due.length
-              ? "Begin today’s verses"
-              : nextNew
-                ? `Learn verse ${nextNew.verse}`
-                : opening
-                  ? "Opening the book…"
-                  : "Nothing due today"}
+            {primaryLabel}
           </button>
+          {fading.length > WARM_UP && (
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => start(reviewsOf(fading))}
+            >
+              Refresh {fading.length} fading verses
+            </button>
+          )}
           <button
             type="button"
             className="quiet"

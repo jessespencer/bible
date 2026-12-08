@@ -40,7 +40,7 @@ An interactive timeline from Adam to the resurrection. It opens on the whole sto
 
 By Heart turns memorizing into reading. Each verse climbs a ladder of eight steps, from tracing the words to saying it with no help, and is then reviewed at widening intervals: a day, three days, a week, out to eight months.
 
-- **Learn, then recite.** Take today's verses, a single chapter, or the whole book in one run.
+- **Learn, then recite.** Keep going from the next new verse, a single chapter, or the whole book in one run.
 - **Structure map.** See a book's outline on one page, recite a section across chapter breaks, and quiz yourself on what comes next.
 - **Where is it?** A drill in the other direction: given a verse you've begun, find its chapter and verse.
 - **The Greek behind the ESV.** In Ephesians, tap a word to see the Greek, its gloss and grammar, and where else it appears.
