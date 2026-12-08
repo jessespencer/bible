@@ -42,6 +42,7 @@ export const App = () => {
   const [section, setSection] = useState<Section>()
   const [recall, setRecall] = useState<Progress>(loadStructureRecall)
   const book = getBook(place.book)
+  const pageName = book.chapters === 1 ? book.name : `${book.name} ${place.chapter}`
   const outline = outlineOf(book.code)
   const mapScroll = useRef(0)
 
@@ -135,6 +136,7 @@ export const App = () => {
         progress={progress}
         onRecord={updateRecord}
         onExit={leaveSession}
+        returnTo={pageName}
         section={sectionRun}
       />
     )
@@ -154,7 +156,7 @@ export const App = () => {
   }
 
   if (view === 'where') {
-    return <WhereIsIt book={book} translation={place.translation} progress={progress} onExit={leaveWhere} />
+    return <WhereIsIt book={book} translation={place.translation} progress={progress} onExit={leaveWhere} returnTo={pageName} />
   }
 
   if (view === 'map' && outline) {
