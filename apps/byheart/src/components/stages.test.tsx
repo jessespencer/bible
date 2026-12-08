@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { senseLines, tokenize } from '../lib/text'
-import { ReciteStage, TypedStage } from './stages'
+import { ReciteStage, TypedStage, VanishStage } from './stages'
 
 const tokens = tokenize(['Grace to you and peace from God our Father.'])
 
@@ -143,10 +143,59 @@ describe('TypedStage going back', () => {
     expect(document.querySelector('.w-done')).toHaveTextContent('Grace')
   })
 
+  it('offers Redo only once the word behind is red, and it steps back', async () => {
+    const input = practise(true)
+    await userEvent.type(input, 'Grace ')
+    expect(screen.queryByRole('button', { name: /redo/i })).toBeNull()
+    await userEvent.type(input, '{Tab}')
+    await userEvent.click(screen.getByRole('button', { name: /redo/i }))
+    expect(document.querySelector('.w-helped')).toBeNull()
+    expect(document.querySelector('.w-current')).toHaveTextContent('to')
+    expect(screen.queryByRole('button', { name: /redo/i })).toBeNull()
+  })
+
   it('does not go back in a test', async () => {
     const input = practise(false)
     await userEvent.type(input, '{Tab}{Backspace}')
     expect(document.querySelector('.w-helped')).toHaveTextContent('Grace')
+    expect(screen.queryByRole('button', { name: /redo/i })).toBeNull()
+  })
+})
+
+describe('VanishStage', () => {
+  const vanish = (onDone = vi.fn()) => {
+    render(<VanishStage tokens={tokens} lines={senseLines(tokens)} seed={1} onDone={onDone} />)
+    return onDone
+  }
+  const gone = () => document.querySelectorAll('.w-gone').length
+
+  it('brings every word back while Tab is held', async () => {
+    const user = userEvent.setup()
+    vanish()
+    await user.keyboard(' ')
+    expect(gone()).toBeGreaterThan(0)
+    await user.keyboard('{Tab>}')
+    expect(gone()).toBe(0)
+    await user.keyboard('{/Tab}')
+    expect(gone()).toBeGreaterThan(0)
+  })
+
+  it('peeks while Space is held on the peek button, without moving on', async () => {
+    const user = userEvent.setup()
+    const onDone = vanish()
+    await user.keyboard(' ')
+    const before = gone()
+    screen.getByRole('button', { name: /hold to peek/i }).focus()
+    await user.keyboard('[Space>]')
+    expect(gone()).toBe(0)
+    await user.keyboard('[/Space]')
+    expect(gone()).toBe(before)
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('starts with the main button focused', () => {
+    vanish()
+    expect(screen.getByRole('button', { name: /let some go/i })).toHaveFocus()
   })
 })
 
