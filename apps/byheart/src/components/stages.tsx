@@ -145,7 +145,12 @@ export const TypedStage = (props: TypedStageProps) => {
         onKeyDown={(e) => {
           if (e.key === 'Tab') {
             e.preventDefault()
-            step(true)
+            // Tab is Peek, but it is also the key hands reach for to move on. A word already
+            // spelled right is taken as typed, not marked as peeked.
+            const state = live.current
+            const id = targets[state.position]
+            if (words && id !== undefined && judgeWord(tokens[id].word, draft) !== 'wrong') submit(draft)
+            else step(true)
           } else if (e.key === 'Enter' && words) {
             e.preventDefault()
             submit(draft)
