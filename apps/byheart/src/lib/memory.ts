@@ -14,11 +14,13 @@ export const STAGE_HINTS: Record<Stage, string> = {
 }
 
 // Where the hint speaks of first letters, typing whole words needs its own.
+// Each says Space, since that, not Tab, is what finishes a word.
 export const WORD_HINTS: Partial<Record<Stage, string>> = {
-  trace: 'Read it aloud, typing every word.',
-  blanks: 'Type each missing word.',
-  initials: 'Only the first letters remain. Type each word in full.',
-  shapes: 'Only the shape of the words remains. Type each one.',
+  trace: 'Read it aloud, typing every word, then Space.',
+  blanks: 'Type each missing word, then Space.',
+  initials: 'Only the first letters remain. Type each word in full, then Space.',
+  shapes: 'Only the shape of the words remains. Type each one, then Space.',
+  bare: 'Nothing on the page. Write it from the heart, a word and a Space at a time.',
 }
 
 export interface VerseRecord {

@@ -143,10 +143,22 @@ describe('TypedStage going back', () => {
     expect(document.querySelector('.w-done')).toHaveTextContent('Grace')
   })
 
+  it('offers Redo only once the word behind is red, and it steps back', async () => {
+    const input = practise(true)
+    await userEvent.type(input, 'Grace ')
+    expect(screen.queryByRole('button', { name: /redo/i })).toBeNull()
+    await userEvent.type(input, '{Tab}')
+    await userEvent.click(screen.getByRole('button', { name: /redo/i }))
+    expect(document.querySelector('.w-helped')).toBeNull()
+    expect(document.querySelector('.w-current')).toHaveTextContent('to')
+    expect(screen.queryByRole('button', { name: /redo/i })).toBeNull()
+  })
+
   it('does not go back in a test', async () => {
     const input = practise(false)
     await userEvent.type(input, '{Tab}{Backspace}')
     expect(document.querySelector('.w-helped')).toHaveTextContent('Grace')
+    expect(screen.queryByRole('button', { name: /redo/i })).toBeNull()
   })
 })
 

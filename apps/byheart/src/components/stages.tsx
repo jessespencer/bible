@@ -148,6 +148,10 @@ export const TypedStage = (props: TypedStageProps) => {
   }
 
   const at = targets[position]
+  // Offered only when the word just behind you went red, since that is what it is for.
+  const behind = targets[position - 1]
+  const canRedoNow =
+    !!canRedo && behind !== undefined && position < targets.length && (helped.has(behind) || typos.has(behind))
 
   return (
     <div className="typed" onClick={() => input.current?.focus()}>
@@ -192,6 +196,22 @@ export const TypedStage = (props: TypedStageProps) => {
         <button type="button" className="quiet" onClick={() => step(true)}>
           Peek <kbd>Tab</kbd>
         </button>
+        {canRedoNow && (
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              back()
+              input.current?.focus({ preventScroll: true })
+            }}
+          >
+            Redo{' '}
+            <kbd>
+              <span aria-hidden="true">⌫</span>
+              <span className="sr-only">Backspace</span>
+            </kbd>
+          </button>
+        )}
         {onTyping && (
           <button
             type="button"
