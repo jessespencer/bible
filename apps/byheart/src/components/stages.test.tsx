@@ -59,6 +59,21 @@ describe('TypedStage with whole words', () => {
   })
 })
 
+describe('TypedStage Tab', () => {
+  it('takes a word already typed right when Tab is pressed, not as a peek', async () => {
+    const input = trace()
+    await userEvent.type(input, 'Grace{Tab}')
+    expect(document.querySelector('.w-done')).toHaveTextContent('Grace')
+    expect(document.querySelector('.w-helped')).toBeNull()
+  })
+
+  it('still peeks when nothing right has been typed', async () => {
+    const input = trace()
+    await userEvent.type(input, 'Gr{Tab}')
+    expect(document.querySelector('.w-helped')).toHaveTextContent('Grace')
+  })
+})
+
 describe('ReciteStage', () => {
   // A stand-in for the browser's recogniser that lets a test say what it heard.
   class FakeRecognition {
