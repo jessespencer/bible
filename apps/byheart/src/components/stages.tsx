@@ -20,7 +20,7 @@ interface TypedStageProps {
   typing: Typing
   verseNumbers?: number[]
   onDone: (helped: Set<number>, typos: Set<number>) => void
-  // Practising, Backspace on an empty word steps back to the one before to type it again.
+  // Practising, Backspace on an empty word reopens the one before with what you typed in it.
   canRedo?: boolean
   onProgress?: (progress: TypedProgress) => void
   onSpeak?: () => void
@@ -37,7 +37,14 @@ export const TypedStage = (props: TypedStageProps) => {
   const [draft, setDraft] = useState('')
   const [wrong, setWrong] = useState<{ id: number; nonce: number }>()
   const input = useRef<HTMLInputElement>(null)
-  const live = useRef({ position: 0, misses: 0, helped: new Set<number>(), typos: new Set<number>() })
+  const live = useRef({
+    position: 0,
+    misses: 0,
+    helped: new Set<number>(),
+    typos: new Set<number>(),
+    // What was typed for each word taken, so stepping back reopens it rather than wiping it.
+    typed: new Map<number, string>(),
+  })
   const longPassage = tokens.length > 70
   const targetSet = useMemo(() => new Set(targets), [targets])
   const words = typing === 'words'
@@ -69,7 +76,8 @@ export const TypedStage = (props: TypedStageProps) => {
     if (state.position === targets.length) onDone(state.helped, state.typos)
   }
 
-  // Back to the word before, its peek or slip forgotten, to try it afresh.
+  // Back to the word before, its peek or slip forgotten, reopened with what was typed in it
+  // so Backspace goes on erasing one letter at a time, as in any text field.
   const back = () => {
     const state = live.current
     if (state.position === 0 || state.position >= targets.length) return
@@ -81,17 +89,23 @@ export const TypedStage = (props: TypedStageProps) => {
     setHelped(new Set(state.helped))
     setTypos(new Set(state.typos))
     setPosition(state.position)
-    setDraft('')
+    setDraft(state.typed.get(id) ?? '')
+    state.typed.delete(id)
     onProgress?.({ reached: state.position, helped: state.helped, typos: state.typos })
   }
 
+  // A first miss keeps what was typed on the word, so it can be mended letter by letter.
+  // Returns whether you are still on that word.
   const miss = () => {
     const state = live.current
     const id = targets[state.position]
     state.misses += 1
-    setDraft('')
-    if (state.misses >= 2) return step(true)
+    if (state.misses >= 2) {
+      step(true)
+      return false
+    }
     setWrong({ id, nonce: Date.now() })
+    return true
   }
 
   const press = (char: string) => {
@@ -112,17 +126,20 @@ export const TypedStage = (props: TypedStageProps) => {
     return rest === 'wrong' ? verdict : rest
   }
 
+  // Returns false when the word was wrong and is still to be typed.
   const submit = (text: string) => {
     const state = live.current
-    if (!cleanWord(text) || state.position >= targets.length) return
+    if (!cleanWord(text) || state.position >= targets.length) return true
     const id = targets[state.position]
     const verdict = judge(id, text)
-    if (verdict === 'wrong') return miss()
+    if (verdict === 'wrong') return !miss()
     if (verdict === 'typo') {
       state.typos.add(id)
       setTypos(new Set(state.typos))
     }
+    state.typed.set(id, text.trim())
     step(false)
+    return true
   }
 
   // Each word is checked when you finish it with a space. Moving on as soon as it matched
@@ -131,10 +148,16 @@ export const TypedStage = (props: TypedStageProps) => {
   const typeWords = (value: string) => {
     const parts = value.split(/\s+/)
     const rest = parts.pop() ?? ''
-    parts.forEach(submit)
+    for (const part of parts) {
+      // A wrong word stays in the box to be mended; anything typed after it is dropped.
+      if (!submit(part)) return setDraft(part)
+    }
     const state = live.current
     const last = state.position === targets.length - 1
-    if (last && judge(targets[state.position], rest) === 'right') return step(false)
+    if (last && judge(targets[state.position], rest) === 'right') {
+      state.typed.set(targets[state.position], rest.trim())
+      return step(false)
+    }
     setDraft(rest)
   }
 
@@ -185,7 +208,9 @@ export const TypedStage = (props: TypedStageProps) => {
             else step(true)
           } else if (e.key === 'Backspace' && canRedo && !(words && draft)) {
             e.preventDefault()
-            back()
+            // Held down, Backspace stops at the start of the word; stepping back into the one
+            // before takes a fresh press, so one long press cannot wipe out several words.
+            if (!e.repeat) back()
           } else if (e.key === 'Enter' && words) {
             e.preventDefault()
             submit(draft)
