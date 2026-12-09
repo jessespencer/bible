@@ -10,7 +10,7 @@ export const STAGE_HINTS: Record<Stage, string> = {
   initials: 'Only the first letters remain. Type your way through.',
   shapes: 'Only the shape of the words remains.',
   bare: 'Nothing on the page. Write it from the heart.',
-  thread: 'Now tie it to the verse before. The seams are what slip.',
+  thread: 'Start with the verse before, which you already know, and carry straight on into this one. The join is what slips.',
 }
 
 // Where the hint speaks of first letters, typing whole words needs its own.

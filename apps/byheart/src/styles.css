@@ -1361,6 +1361,15 @@ kbd {
 }
 
 .session-hint {
+  max-width: 34rem;
+  margin: 0.9rem auto 0;
+  text-align: center;
+  text-wrap: balance;
+  font-style: italic;
+  color: var(--soft);
+}
+
+.session-foot {
   text-align: center;
   font-style: italic;
   color: var(--soft);
@@ -1372,7 +1381,7 @@ kbd {
   font-size: 0.8rem;
 }
 
-.session-hint .footnotes {
+.session-foot .footnotes {
   margin-top: 0.5rem;
   text-align: center;
 }

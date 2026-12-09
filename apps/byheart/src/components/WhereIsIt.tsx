@@ -236,7 +236,7 @@ export const WhereIsIt = ({ book, translation, progress, onExit, returnTo }: Whe
           <p className="session-message">Opening the book…</p>
         )}
       </section>
-      <footer className="session-hint">
+      <footer className="session-foot">
         {book.chapters > 1 ? 'Find its chapter, then its verse.' : 'Find its verse.'}
         {credited.creditOnRecitals ? (
           <p className="session-credit">{credited.credit}</p>
