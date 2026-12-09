@@ -177,7 +177,7 @@ export const TypedStage = (props: TypedStageProps) => {
     !!canRedo && behind !== undefined && position < targets.length && (helped.has(behind) || typos.has(behind))
 
   return (
-    <div className="typed" onClick={() => input.current?.focus()}>
+    <div className={words ? 'typed typed-words' : 'typed'} onClick={() => input.current?.focus()}>
       <PassageText
         lines={lines}
         reveal={reveal}
