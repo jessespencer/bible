@@ -164,6 +164,26 @@ describe('TypedStage going back', () => {
     expect(document.querySelector('.w-helped')).toBeNull()
   })
 
+  it('reopens a peeked word with what was tried before the peek', async () => {
+    const input = practise(true)
+    await userEvent.type(input, 'Gr{Tab}')
+    expect(document.querySelector('.w-helped')).toHaveTextContent('Grace')
+    await userEvent.type(input, '{Backspace}')
+    expect(input).toHaveValue('Gr')
+    expect(document.querySelector('.w-helped')).toBeNull()
+    await userEvent.type(input, '{Backspace}')
+    expect(input).toHaveValue('G')
+  })
+
+  it('reopens a word given after two misses with the last attempt', async () => {
+    const input = practise(true)
+    await userEvent.type(input, 'Grace zz {Backspace}{Backspace}qq ')
+    expect(document.querySelector('.w-helped')).toHaveTextContent('to')
+    await userEvent.type(input, '{Backspace}')
+    expect(input).toHaveValue('qq')
+    expect(document.querySelectorAll('.w-done')).toHaveLength(1)
+  })
+
   it('stops at the start of the word while Backspace is held down', async () => {
     const user = userEvent.setup()
     const input = practise(true)
