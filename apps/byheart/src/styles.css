@@ -1478,6 +1478,12 @@ kbd {
   color: var(--rubric);
 }
 
+/* A word typed whole is already on the page at full ink as you type it, so it keeps
+   that ink when taken instead of soaking in again. */
+.typed-words .w-done .core {
+  animation: none;
+}
+
 .w-current::before {
   content: '';
   position: absolute;
