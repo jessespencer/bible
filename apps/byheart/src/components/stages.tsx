@@ -20,7 +20,8 @@ interface TypedStageProps {
   typing: Typing
   verseNumbers?: number[]
   onDone: (helped: Set<number>, typos: Set<number>) => void
-  // Practising, Backspace on an empty word reopens the one before with what you typed in it.
+  // Practising, Backspace on an empty word reopens the one before with what you typed in it,
+  // even a word given as help.
   canRedo?: boolean
   onProgress?: (progress: TypedProgress) => void
   onSpeak?: () => void
@@ -61,10 +62,12 @@ export const TypedStage = (props: TypedStageProps) => {
       ?.scrollIntoView({ block: 'center', behavior: position && !prefersStillness() ? 'smooth' : 'instant' })
   }, [longPassage, position, targets])
 
-  const step = (asHelp: boolean) => {
+  // A word given as help keeps what you had tried for it, so going back reopens your attempt.
+  const step = (asHelp: boolean, attempt = '') => {
     const state = live.current
     if (state.position >= targets.length) return
     if (asHelp) {
+      if (attempt.trim()) state.typed.set(targets[state.position], attempt.trim())
       state.helped.add(targets[state.position])
       setHelped(new Set(state.helped))
     }
@@ -96,12 +99,12 @@ export const TypedStage = (props: TypedStageProps) => {
 
   // A first miss keeps what was typed on the word, so it can be mended letter by letter.
   // Returns whether you are still on that word.
-  const miss = () => {
+  const miss = (attempt = '') => {
     const state = live.current
     const id = targets[state.position]
     state.misses += 1
     if (state.misses >= 2) {
-      step(true)
+      step(true, attempt)
       return false
     }
     setWrong({ id, nonce: Date.now() })
@@ -132,7 +135,7 @@ export const TypedStage = (props: TypedStageProps) => {
     if (!cleanWord(text) || state.position >= targets.length) return true
     const id = targets[state.position]
     const verdict = judge(id, text)
-    if (verdict === 'wrong') return !miss()
+    if (verdict === 'wrong') return !miss(text)
     if (verdict === 'typo') {
       state.typos.add(id)
       setTypos(new Set(state.typos))
@@ -205,7 +208,7 @@ export const TypedStage = (props: TypedStageProps) => {
             const state = live.current
             const id = targets[state.position]
             if (words && id !== undefined && judge(id, draft) !== 'wrong') submit(draft)
-            else step(true)
+            else step(true, draft)
           } else if (e.key === 'Backspace' && canRedo && !(words && draft)) {
             e.preventDefault()
             // Held down, Backspace stops at the start of the word; stepping back into the one
@@ -218,7 +221,7 @@ export const TypedStage = (props: TypedStageProps) => {
         }}
       />
       <div className="stage-tools">
-        <button type="button" className="quiet" onClick={() => step(true)}>
+        <button type="button" className="quiet" onClick={() => step(true, draft)}>
           Peek <kbd>Tab</kbd>
         </button>
         {canRedoNow && (
