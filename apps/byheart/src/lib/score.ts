@@ -73,11 +73,12 @@ export const sounds = (expected: string, heard: string) => {
 }
 
 // Unstressed little words a speech engine writes one for another: "Father in the Lord" for
-// "Father and the Lord", "himself his sons" for "himself as sons". Unlike homophones these are
-// different words, so one only stands for another where the words either side were heard.
+// "Father and the Lord", "himself his sons" for "himself as sons", "blessed is" for "blessed us".
+// Unlike homophones these are different words, so one only stands for another where the words
+// either side were heard.
 const WEAK_SWAPS = [
   ['and', 'in', 'an'],
-  ['as', 'is', 'his', 'has'],
+  ['as', 'is', 'his', 'has', 'us'],
   ['of', 'a'],
 ]
 const weakGroup = new Map<string, number>()
