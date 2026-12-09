@@ -48,7 +48,7 @@ describe('Session in the ESV', () => {
   it('carries a quiet credit and a link to www.esv.org beside the text', async () => {
     await recite('ESV')
     await screen.findByRole('heading', { name: 'Jude 1:1–9' })
-    const hint = document.querySelector('.session-hint') as HTMLElement
+    const hint = document.querySelector('.session-foot') as HTMLElement
     expect(hint).toHaveTextContent(/ESV® Bible © Crossway/)
     expect(screen.getByRole('link', { name: 'esv.org' })).toHaveAttribute('href', 'https://www.esv.org')
     expect(screen.getByText('ESV', { exact: false, selector: '.session-count' })).toBeInTheDocument()
@@ -113,5 +113,28 @@ describe('A recital as a test', () => {
     expect(screen.getByText('1 missed')).toBeInTheDocument()
     expect(document.querySelector('.score-slip .w-helped')).toHaveTextContent('of')
     expect(JSON.parse(localStorage.getItem('byheart.tests')!)).toHaveProperty(['BSB:JUD:1:1-1:1:words'])
+  })
+})
+
+describe('Session on Thread', () => {
+  it('names both verses and says where to start, up beside the stages', async () => {
+    const user = userEvent.setup()
+    render(
+      <Session
+        items={[{ kind: 'learn', chapter: 1, from: 2, to: 2 }]}
+        book={getBook('JUD')}
+        translation="BSB"
+        progress={{ 'BSB:JUD:1:1': { stage: 7, box: 1, due: '2026-01-01', lapses: 0 } }}
+        onRecord={() => {}}
+        onExit={() => {}}
+        returnTo="Jude 1"
+      />,
+    )
+    expect(await screen.findByRole('heading', { name: 'Jude 1:2' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'thread' }))
+    expect(screen.getByRole('heading', { name: 'Jude 1:1–2' })).toBeInTheDocument()
+    const hint = document.querySelector('.session-hint') as HTMLElement
+    expect(hint).toHaveTextContent(/Start with verse 1, which you already know, and carry straight on into 2/)
+    expect(hint.compareDocumentPosition(document.querySelector('.stage')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 })

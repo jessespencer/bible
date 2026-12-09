@@ -310,7 +310,7 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
         >
           {endActions}
         </Scorecard>
-        <footer className="session-hint">
+        <footer className="session-foot">
           {credited.creditOnRecitals ? (
             <p className="session-credit">{credited.credit}</p>
           ) : (
@@ -415,7 +415,8 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
     )
   }
 
-  const reference = refLabel(book, verses.length ? verses : [{ chapter: item.chapter, verse: item.from, text: '' }])
+  // On Thread the verse before is typed too, so the title names both.
+  const reference = refLabel(book, practised.length ? practised : [{ chapter: item.chapter, verse: item.from, text: '' }])
   const ladder = LADDER.filter((s) => s !== 'thread' || previousVerse)
   const ready = isTest && test.phase === 'ready'
 
@@ -425,6 +426,10 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
       if (testMode === 'speaking') return 'Say it from the heart. Stop when you have said all you mean to.'
       if (testMode === 'words') return 'Every word, in full. Two misses and the word is given to you.'
       return 'First letter of every word. Two misses and the word is given to you.'
+    }
+    if (stage === 'thread' && previousVerse) {
+      const pace = typing === 'words' && !speakingNow ? ', a word and a Space at a time' : ''
+      return `Start with verse ${previousVerse.verse}, which you already know, and carry straight on into ${item.from}${pace}. The join between them is what slips.`
     }
     if (typing === 'words' && !speakingNow) return WORD_HINTS[stage] ?? STAGE_HINTS[stage]
     return STAGE_HINTS[stage]
@@ -471,9 +476,10 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
       ) : (
         <div className="ladder ladder-solo">{stage === 'shapes' ? 'shapes' : 'review'}</div>
       )}
+      {/* Said up here, beside the stage's name, where the eye already is. */}
+      {hint() && <p className="session-hint">{hint()}</p>}
       <section className="stage">{renderStage()}</section>
-      <footer className="session-hint">
-        {hint()}
+      <footer className="session-foot">
         {credited.creditOnRecitals ? (
           <p className="session-credit">{credited.credit}</p>
         ) : (
