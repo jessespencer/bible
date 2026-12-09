@@ -143,6 +143,37 @@ describe('TypedStage going back', () => {
     expect(document.querySelector('.w-done')).toHaveTextContent('Grace')
   })
 
+  it('reopens the word before with what was typed in it, to erase one letter at a time', async () => {
+    const input = practise(true)
+    await userEvent.type(input, 'Grace {Backspace}')
+    expect(input).toHaveValue('Grace')
+    expect(document.querySelector('.w-done')).toBeNull()
+    await userEvent.type(input, '{Backspace}')
+    expect(input).toHaveValue('Grac')
+    await userEvent.type(input, 'e ')
+    expect(document.querySelector('.w-done')).toHaveTextContent('Grace')
+  })
+
+  it('keeps a wrong word in the box so it can be mended without losing the word before', async () => {
+    const input = practise(true)
+    await userEvent.type(input, 'Grace tu ')
+    expect(input).toHaveValue('tu')
+    expect(document.querySelector('.w-current')).toHaveTextContent('to')
+    await userEvent.type(input, '{Backspace}o ')
+    expect(document.querySelectorAll('.w-done')).toHaveLength(2)
+    expect(document.querySelector('.w-helped')).toBeNull()
+  })
+
+  it('stops at the start of the word while Backspace is held down', async () => {
+    const user = userEvent.setup()
+    const input = practise(true)
+    await user.type(input, 'Grace to')
+    await user.keyboard('{Backspace>6/}')
+    expect(input).toHaveValue('')
+    expect(document.querySelector('.w-done')).toHaveTextContent('Grace')
+    expect(document.querySelector('.w-current')).toHaveTextContent('to')
+  })
+
   it('offers Redo only once the word behind is red, and it steps back', async () => {
     const input = practise(true)
     await userEvent.type(input, 'Grace ')
