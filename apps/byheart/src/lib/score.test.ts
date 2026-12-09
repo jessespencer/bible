@@ -90,6 +90,13 @@ describe('words the speech engine loses', () => {
     expect(scoreSpeech(blessed, said).missed.size).toBe(0)
   })
 
+  it('takes "us" heard as "is" between two heard words as said', () => {
+    const blessed = tokenize(['who has blessed us in Christ with every spiritual blessing'])
+    const said = 'who is blessed is in Christ with every spiritual blessing'
+    expect(alignSpeech(blessed, said).skipped.size).toBe(0)
+    expect(scoreSpeech(blessed, said).missed.size).toBe(0)
+  })
+
   it('still misses a word swapped for one that is not a weak stand-in', () => {
     const glory = tokenize(['the Father of glory, may give you the Spirit of wisdom'])
     const said = 'the father of glory might give you the spirit of wisdom'
