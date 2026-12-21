@@ -2,6 +2,7 @@
   --paper: #f5f0e6;
   --ink: #17140f;
   --rubric: #c8321e;
+  --gold: #805615;
   --hair: color-mix(in srgb, var(--ink) 18%, transparent);
   --soft: color-mix(in srgb, var(--ink) 58%, transparent);
   --ghost: 0.4;
@@ -24,6 +25,7 @@
   --paper: #020611;
   --ink: #e9e2d2;
   --rubric: #ff8a7a;
+  --gold: #efc77f;
   --ghost: 0.46;
   --slip: #f5f0e6;
   --slip-ink: #17140f;
@@ -2719,4 +2721,98 @@ kbd {
   font-size: clamp(1.25rem, 4vw, 1.6rem);
   padding: 0.25rem 0 1.75rem;
   color: var(--ink);
+}
+
+.book-complete {
+  padding-block: 2rem;
+  animation: arrive 0.5s var(--ease-out) both;
+}
+
+.book-seal {
+  width: min(85%, 22rem, 45vh);
+  position: relative;
+  color: var(--gold);
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--gold) 12%, transparent), transparent 70%);
+}
+
+.book-seal svg {
+  display: block;
+  width: 100%;
+}
+
+.book-seal svg + svg {
+  position: absolute;
+  top: 32%;
+  left: 42%;
+  width: 16%;
+  fill: var(--rubric);
+  animation: bloom 0.85s var(--spring) both;
+}
+
+.book-rays {
+  transform-origin: 50% 47%;
+  animation: radiate 1.2s var(--ease-out) both;
+}
+
+.book-star {
+  animation: glimmer 1s var(--ease-out) both;
+}
+
+@keyframes radiate {
+  from { opacity: 0; transform: scale(0.35); }
+}
+
+@keyframes glimmer {
+  from { opacity: 0; transform: scale(0); }
+  50% { opacity: 1; transform: scale(1.45); }
+}
+
+.book-complete .chapter-award, .book-totals, .book-badge {
+  color: var(--gold);
+}
+
+.book-complete h1 {
+  font-size: clamp(2.4rem, 11vw, 6.5rem);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  outline: none;
+}
+
+.book-totals {
+  font-size: 1.35rem;
+  font-variant-numeric: lining-nums;
+}
+
+.book-dedication {
+  font-size: clamp(1.25rem, 4vw, 1.5rem);
+  line-height: 1.3;
+  font-style: italic;
+  text-wrap: balance;
+  max-width: 24rem;
+  margin: 0.75rem auto 1.25rem;
+}
+
+.book-complete .primary {
+  background: var(--gold);
+}
+
+.book-complete .quiet, .book-badge:hover {
+  color: var(--ink);
+}
+
+.book-badge {
+  font-style: normal;
+  margin-inline-start: 0.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+.book-badge, .book-complete button {
+  min-height: 2.75rem;
+}
+
+.book-badge:active, .book-complete .quiet:active {
+  color: var(--rubric);
 }

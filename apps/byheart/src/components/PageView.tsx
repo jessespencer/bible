@@ -23,6 +23,8 @@ import {
 } from "../lib/greek";
 import { inkLevel, isDue, verseKey, type Progress } from "../lib/memory";
 import { canTransition, prefersStillness, withTransition } from "../lib/motion";
+import { bookRecital, learnedBook, rememberNumbering } from "../lib/milestones";
+import { BookComplete } from "./BookComplete";
 import { AppSwitcher } from "./AppSwitcher";
 import { Backup } from "./Backup";
 import { CreditLinks, Credits } from "./Credits";
@@ -38,6 +40,8 @@ interface PageViewProps {
   translation: string;
   progress: Progress;
   theme: "light" | "dark";
+  // A verse to open on, chosen, as when another app sends the reader here to learn it.
+  arrival?: { book: string; chapter: number; verse: number };
   onBook: (code: string, chapter?: number) => void;
   onChapter: (chapter: number) => void;
   onTranslation: (id: string) => void;
@@ -47,9 +51,6 @@ interface PageViewProps {
   onWhere?: () => void;
 }
 
-// How many fading verses join a session before the next new one.
-const WARM_UP = 3;
-
 const parseKey = (key: string) => {
   const [, , chapter, verse] = key.split(":");
   return { chapter: Number(chapter), verse: Number(verse) };
@@ -57,6 +58,14 @@ const parseKey = (key: string) => {
 
 export const PageView = (props: PageViewProps) => {
   const { book, chapter, translation, progress, theme } = props;
+  const chapterId = `${translation}:${book.code}:${chapter}`;
+  // Read once, on the first page: after that the reader's own choices lead.
+  const [arrived] = useState(() => {
+    const a = props.arrival;
+    if (a?.book !== book.code || a.chapter !== chapter) return undefined;
+    const part = partOf(translation, book, chapter, a.verse);
+    return { verse: a.verse, part, pageId: `${chapterId}:${part}:0` };
+  });
   const [loaded, setLoaded] = useState<{
     id: string;
     book: string;
@@ -68,10 +77,15 @@ export const PageView = (props: PageViewProps) => {
     message: string;
     needsKey: boolean;
   }>();
-  const [chosen, setChosen] = useState<{
-    id: string;
-    range: [number, number];
-  }>();
+  const [chosen, setChosen] = useState<
+    { id: string; range: [number, number] } | undefined
+  >(
+    arrived && {
+      id: arrived.pageId,
+      range: [arrived.verse, arrived.verse],
+    },
+  );
+  const [showAward, setShowAward] = useState(false);
   const [keyAttempt, setKeyAttempt] = useState(0);
   const [greekOn, setGreekOn] = useState(false);
   const [greek, setGreek] = useState<GreekData>();
@@ -81,13 +95,20 @@ export const PageView = (props: PageViewProps) => {
     ref: string;
     anchor: HTMLElement;
   }>();
-  const [found, setFound] = useState<{ chapter: number; verse: number }>();
-  const [partChoice, setPartChoice] = useState<{ id: string; part: number }>();
+  const [found, setFound] = useState<
+    { chapter: number; verse: number } | undefined
+  >(
+    arrived && { chapter, verse: arrived.verse },
+  );
+  const [partChoice, setPartChoice] = useState<
+    { id: string; part: number } | undefined
+  >(
+    arrived && { id: chapterId, part: arrived.part },
+  );
   // Which book the page last printed, so a new one rises in rather than cross-fading.
   const printed = useRef<string>(undefined);
   // An ESV chapter longer than half its book is printed in parts, one at a time.
   const parts = chapterParts(translation, book, chapter);
-  const chapterId = `${translation}:${book.code}:${chapter}`;
   const part =
     partChoice?.id === chapterId
       ? Math.min(partChoice.part, parts.length - 1)
@@ -111,6 +132,7 @@ export const PageView = (props: PageViewProps) => {
     fetchChapter(translation, book, chapter, part)
       .then((v) => {
         if (!live.current) return;
+        rememberNumbering(translation, book, chapter, v);
         // Turning from one page to the next cross-fades the text in place and eases what sits below it.
         // Otherwise, as on the first page, the text rises into place.
         const turned = printed.current === book.code && canTransition();
@@ -136,8 +158,12 @@ export const PageView = (props: PageViewProps) => {
   }, [translation, book, chapter, part, pageId]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) =>
-      e.key === "Escape" && setChosen(undefined);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setChosen(undefined);
+        setShowAward(false);
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -166,49 +192,27 @@ export const PageView = (props: PageViewProps) => {
     key.startsWith(prefix),
   );
   const kept = bookRecords.filter(([, r]) => r.box > 0);
-  // Verses past their review date. They are never shown as a count to work through: the
-  // most faded few warm up each session, and the rest wait for an optional refresh.
-  const fading = bookRecords
-    .filter(([, r]) => isDue(r))
-    .sort(([, a], [, b]) => a.due.localeCompare(b.due))
-    .map(([key]) => parseKey(key));
+  const reviews = kept
+    .filter(([, record]) => isDue(record))
+    .map(([key]) => parseKey(key))
+    .sort((a, b) => a.chapter - b.chapter || a.verse - b.verse)
+    .map(({ chapter, verse }) => ({
+      kind: "review" as const,
+      chapter,
+      from: verse,
+      to: verse,
+    }));
   const recordOf = (verse: number) =>
     progress[verseKey(translation, book.code, chapter, verse)];
   const nextNew = verses.find((v) => !recordOf(v.verse)?.box);
 
-  const reviewsOf = (refs: { chapter: number; verse: number }[]) =>
-    [...refs]
-      .sort((a, b) => a.chapter - b.chapter || a.verse - b.verse)
-      .map((d) => ({
-        kind: "review" as const,
-        chapter: d.chapter,
-        from: d.verse,
-        to: d.verse,
-      }));
-
-  const warmUp = fading.slice(0, WARM_UP);
-  const keepGoing: SessionItem[] = [
-    ...reviewsOf(warmUp),
-    ...(nextNew
-      ? [
-          {
-            kind: "learn" as const,
-            chapter,
-            from: nextNew.verse,
-            to: nextNew.verse,
-          },
-        ]
-      : []),
-  ];
-  const primaryLabel = warmUp.length
-    ? "Keep going"
-    : nextNew
-      ? `Learn verse ${nextNew.verse}`
-      : opening
-        ? "Opening the book…"
-        : verses.length
-          ? "Every verse here is kept"
-          : "Nothing to learn here";
+  const primaryLabel = nextNew
+    ? `Learn verse ${nextNew.verse}`
+    : opening
+      ? "Opening the book…"
+      : verses.length
+        ? "Every verse here is kept"
+        : "Nothing to learn here";
 
   const start = (items: SessionItem[]) => {
     if (!waiting) props.onStart(items);
@@ -262,6 +266,18 @@ export const PageView = (props: PageViewProps) => {
     });
     if (target !== chapter) props.onChapter(target);
   };
+
+  const bookCount = learnedBook(translation, book, progress);
+  if (showAward && bookCount) {
+    return (
+      <BookComplete
+        book={book}
+        count={bookCount}
+        onRecite={() => props.onStart(bookRecital(book))}
+        onExit={() => setShowAward(false)}
+      />
+    );
+  }
 
   const greekPieces = (v: Verse) => {
     const tagged = greekReady?.verses[`${chapter}:${v.verse}`];
@@ -361,23 +377,29 @@ export const PageView = (props: PageViewProps) => {
         <p className="tally">
           <strong>{kept.length}</strong>{" "}
           {kept.length === 1 ? "verse" : "verses"} by heart
+          {bookCount > 0 && (
+            <button type="button" className="book-badge" onClick={() => setShowAward(true)}>
+              <span aria-hidden="true">✦ </span>Book complete
+            </button>
+          )}
         </p>
         <div className="hero-actions">
           <button
             type="button"
             className="primary"
-            disabled={!keepGoing.length}
-            onClick={() => start(keepGoing)}
+            disabled={waiting || !nextNew}
+            onClick={() => nextNew && learnSelection([nextNew.verse, nextNew.verse])}
           >
             {primaryLabel}
           </button>
-          {fading.length > WARM_UP && (
+          {reviews.length > 0 && (
             <button
               type="button"
               className="quiet"
-              onClick={() => start(reviewsOf(fading))}
+              disabled={waiting}
+              onClick={() => start(reviews)}
             >
-              Refresh {fading.length} fading verses
+              {reviews.length} {reviews.length === 1 ? "verse" : "verses"} due for review
             </button>
           )}
           <button
@@ -393,16 +415,7 @@ export const PageView = (props: PageViewProps) => {
           <button
             type="button"
             className="quiet"
-            onClick={() =>
-              props.onStart(
-                Array.from({ length: book.chapters }, (_, i) => ({
-                  kind: "run" as const,
-                  chapter: i + 1,
-                  from: 1,
-                  to: 999,
-                })),
-              )
-            }
+            onClick={() => props.onStart(bookRecital(book))}
           >
             Recite the book
           </button>
@@ -529,6 +542,7 @@ export const PageView = (props: PageViewProps) => {
             return (
               <span
                 key={v.verse}
+                id={`verse-${v.verse}`}
                 role="button"
                 tabIndex={0}
                 className={`${inkClasses} ${chosen ? "chosen" : ""}`}

@@ -6,6 +6,7 @@ import { StructureMap } from './components/StructureMap'
 import { StructureQuiz } from './components/StructureQuiz'
 import { Welcome } from './components/Welcome'
 import { WhereIsIt } from './components/WhereIsIt'
+import { readArrival, withoutArrival } from './lib/arrival'
 import { keepStorage } from './lib/backup'
 import { getBook } from './lib/bible'
 import { revealFrom, withTransition } from './lib/motion'
@@ -33,8 +34,16 @@ const loadPlace = () => {
 }
 
 export const App = () => {
-  const [place, setPlace] = useState(loadPlace)
-  const [welcoming, setWelcoming] = useState(() => !localStorage.getItem(placeStore))
+  // A verse another app sent us to opens its chapter with the verse chosen, ready to learn.
+  const [arrival, setArrival] = useState(() => readArrival(location.search))
+  const [place, setPlace] = useState(() => {
+    const saved = loadPlace()
+    if (!arrival) return saved
+    const { book, chapter, translation = saved.translation } = arrival
+    return { ...saved, book, chapter, translation }
+  })
+  // Arriving at a verse says what to learn, so the welcome's questions are already answered.
+  const [welcoming, setWelcoming] = useState(() => !arrival && !localStorage.getItem(placeStore))
   const [progress, setProgress] = useState<Progress>(loadProgress)
   const [session, setSession] = useState<SessionItem[]>()
   const [theme, setTheme] = useState(currentTheme)
@@ -63,6 +72,12 @@ export const App = () => {
     if (Object.keys(progress).length) keepStorage()
   }, [progress])
   useEffect(() => saveStructureRecall(recall), [recall])
+
+  // The page takes the verse once. Reloading, or coming back from a session, shouldn't take it again.
+  useEffect(() => {
+    if (location.search) history.replaceState(history.state, '', withoutArrival(location.href))
+  }, [])
+  if (arrival && (session || view !== 'page')) setArrival(undefined)
 
   // Another open tab may have saved since, and this tab would otherwise write over it.
   useEffect(() => {
@@ -131,7 +146,7 @@ export const App = () => {
     return (
       <Session
         key={session[0]?.kind}
-        onRecite={(run) => withTransition('screen', () => setSession([run]))}
+        onRecite={(runs) => withTransition('screen', () => setSession(runs))}
         items={session}
         book={book}
         translation={place.translation}
@@ -189,6 +204,7 @@ export const App = () => {
       translation={place.translation}
       progress={progress}
       theme={theme}
+      arrival={arrival}
       onBook={(code, chapter = 1) => setPlace({ ...place, book: code, chapter })}
       onChapter={(chapter) => setPlace({ ...place, chapter })}
       onTranslation={(translation) => setPlace({ ...place, translation })}

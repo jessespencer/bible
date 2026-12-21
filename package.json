@@ -14,6 +14,8 @@
     "build:lineage": "pnpm --filter lineage build",
     "build:byheart": "pnpm --filter byheart build",
     "build:bread": "pnpm --filter bread build",
+    "test:atlas": "pnpm --filter atlas test",
+    "test:lineage": "pnpm --filter lineage test",
     "test:byheart": "pnpm --filter byheart test",
     "test:bread": "pnpm --filter bread test",
     "test:bible-ui": "pnpm --filter @jessespencer/bible-ui test"

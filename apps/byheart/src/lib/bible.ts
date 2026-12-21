@@ -121,9 +121,12 @@ export const getTranslation = (id: string) =>
 
 export const getBook = (code: string) => BOOKS.find((b) => b.code === code) ?? BOOKS[48]
 
+export const defaultVerseCount = (book: Book, chapter: number, translation: string) =>
+  translation === 'ESV' && book.code === '3JN' ? 15 : canon[BOOKS.findIndex((b) => b.code === book.code)].verseCounts[chapter - 1]
+
 // Verses per chapter in the ESV, which numbers as the KJV does except that 3 John runs to 15.
 const esvVerses = (book: Book, chapter: number) =>
-  book.code === '3JN' ? 15 : canon[BOOKS.findIndex((b) => b.code === book.code)].verseCounts[chapter - 1]
+  defaultVerseCount(book, chapter, 'ESV')
 
 const OPEN_END = 999
 
@@ -212,7 +215,10 @@ const envKey = (t: Translation) => {
   return (t.apiBibleId ? import.meta.env.VITE_API_BIBLE_KEY : import.meta.env.VITE_ESV_KEY) ?? ''
 }
 
-export const getKey = (t: Translation) => localStorage.getItem(keyStore(t)) || envKey(t)
+// A reader who added an ESV key in Bread Alone, Atlas or Lineage has it here too.
+const sharedKey = (t: Translation) => (isEsv(t) ? localStorage.getItem('bui-esv-key') : null)
+
+export const getKey = (t: Translation) => localStorage.getItem(keyStore(t)) || sharedKey(t) || envKey(t)
 export const setKey = (t: Translation, key: string) => localStorage.setItem(keyStore(t), key.trim())
 
 // Licensed text stays in memory, never on disk, and only the two most recent chapters

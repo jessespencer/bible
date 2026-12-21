@@ -24,8 +24,14 @@ const held = () => {
   return { promise, finish }
 }
 
-const page = (translation: string, code = 'EPH', progress: Progress = {}) => (
+const page = (
+  translation: string,
+  code = 'EPH',
+  progress: Progress = {},
+  arrival?: { book: string; chapter: number; verse: number },
+) => (
   <PageView
+    arrival={arrival}
     book={getBook(code)}
     chapter={1}
     translation={translation}
@@ -53,6 +59,19 @@ afterEach(() => {
 })
 
 describe('PageView', () => {
+  it('reopens the book award from the tally and returns with Escape', async () => {
+    const user = userEvent.setup()
+    const progress = Object.fromEntries(chapterIn('BSB').map(({ verse }) => [
+      `BSB:JUD:1:${verse}`, { stage: 7, box: 1, due: '', lapses: 0 },
+    ]))
+    render(page('BSB', 'JUD', progress))
+    await user.click(await screen.findByRole('button', { name: 'Book complete' }))
+    expect(screen.getByText('1 chapter · 3 verses')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: 'Book complete' })).toBeInTheDocument()
+  })
+
+
   it('keeps the last translation printed while the next one loads', async () => {
     const { rerender } = render(page('BSB'))
     await screen.findByText(/BSB words of 1:1/)
@@ -117,6 +136,29 @@ describe('PageView', () => {
   })
 })
 
+describe('PageView opened at a verse', () => {
+  it('opens with the verse chosen and scrolled to, ready to learn', async () => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
+    render(page('BSB', 'EPH', {}, { book: 'EPH', chapter: 1, verse: 2 }))
+    await screen.findByText(/BSB words of 1:2/)
+
+    expect(screen.getByText('Ephesians 1:2')).toBeInTheDocument()
+    expect(document.getElementById('verse-2')).toHaveClass('chosen')
+    expect(scrolled.mock.contexts).toContain(document.getElementById('verse-2'))
+    scrolled.mockRestore()
+
+    await userEvent.setup().click(within(document.querySelector('.dock')!).getByRole('button', { name: 'Learn' }))
+    expect(onStart).toHaveBeenCalledWith([{ kind: 'learn', chapter: 1, from: 2, to: 2 }])
+  })
+
+  it('ignores a verse for another page', async () => {
+    render(page('BSB', 'EPH', {}, { book: 'JHN', chapter: 3, verse: 16 }))
+    await screen.findByText(/BSB words of 1:2/)
+    expect(document.querySelector('.chosen')).toBeNull()
+    expect(document.querySelector('.dock')).toBeNull()
+  })
+})
+
 // What a part of Jude would hold: Crossway lets a page show no more than half the book.
 const judeParts: [number, number][] = [
   [1, 9],
@@ -131,6 +173,14 @@ const judePart = (part: number): Verse[] => {
 describe('PageView in the ESV', () => {
   beforeEach(() => {
     fetchChapter.mockImplementation(async (_: string, __: unknown, ___: number, part = 0) => judePart(part))
+  })
+
+  it('opens at the part that holds a verse it was sent to', async () => {
+    render(page('ESV', 'JUD', {}, { book: 'JUD', chapter: 1, verse: 20 }))
+    await screen.findByText(/Jude words 20\./)
+    expect(fetchChapter).toHaveBeenLastCalledWith('ESV', expect.anything(), 1, 2)
+    expect(screen.getByRole('button', { name: 'Verses 18 to 25' })).toHaveAttribute('aria-current', 'page')
+    expect(document.getElementById('verse-20')).toHaveClass('chosen')
   })
 
   it('prints a book of one short chapter in parts, never more than half of it at once', async () => {
@@ -208,59 +258,48 @@ describe('copying from the verse slip', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Copied Ephesians 1:1–2')
   })
 
-  describe('when verses fade', () => {
-    const chapterOf = (count: number): Verse[] =>
-      Array.from({ length: count }, (_, i) => ({ chapter: 1, verse: i + 1, text: `Words of 1:${i + 1}.` }))
-    // Verses 1..n learned, verse k due k days ago, so the lowest numbers faded least.
-    const fadedFor = (count: number): Progress =>
+  describe('scheduled reviews', () => {
+    const learned = (count: number, due = '2000-01-01'): Progress =>
       Object.fromEntries(
         Array.from({ length: count }, (_, i) => [
           `BSB:EPH:1:${i + 1}`,
-          { stage: 7, box: 2, due: `2026-01-${String(28 - i).padStart(2, '0')}`, lapses: 0 },
+          { stage: 7, box: 2, due, lapses: 0 },
         ]),
       )
 
-    it('shows no due count, only how many verses are kept', async () => {
-      fetchChapter.mockResolvedValue(chapterOf(6))
-      render(page('BSB', 'EPH', fadedFor(5)))
-      await screen.findByText(/Words of 1:1/)
+    it('opens Ephesians 1:23 directly even when 19 of 22 learned verses are due', async () => {
+      fetchChapter.mockResolvedValue(
+        Array.from({ length: 23 }, (_, i) => ({ chapter: 1, verse: i + 1, text: `Words of 1:${i + 1}.` })),
+      )
+      render(page('BSB', 'EPH', { ...learned(22, '2999-01-01'), ...learned(19) }))
 
-      expect(document.querySelector('.tally')).toHaveTextContent('5 verses by heart')
-      expect(screen.queryByText(/due/i)).not.toBeInTheDocument()
+      await userEvent.setup().click(await screen.findByRole('button', { name: 'Learn verse 23' }))
+      expect(document.querySelector('.tally')).toHaveTextContent('22 verses by heart')
+      expect(screen.getByRole('button', { name: '19 verses due for review' })).toBeEnabled()
+      expect(onStart).toHaveBeenCalledWith([{ kind: 'learn', chapter: 1, from: 23, to: 23 }])
     })
 
-    it('keeps going with the three most faded verses, then the next new one', async () => {
-      fetchChapter.mockResolvedValue(chapterOf(6))
-      render(page('BSB', 'EPH', fadedFor(5)))
-      await screen.findByText(/Words of 1:1/)
+    it('reviews only due verses in this book and translation in Scripture order', async () => {
+      const due = learned(1)['BSB:EPH:1:1']
+      render(page('BSB', 'EPH', {
+        'BSB:EPH:2:1': due,
+        'BSB:JUD:1:1': due,
+        'KJV:EPH:1:1': due,
+        ...learned(2, '2999-01-01'),
+        ...learned(1),
+      }))
 
-      await userEvent.setup().click(screen.getByRole('button', { name: 'Keep going' }))
+      await userEvent.setup().click(await screen.findByRole('button', { name: '2 verses due for review' }))
       expect(onStart).toHaveBeenCalledWith([
-        { kind: 'review', chapter: 1, from: 3, to: 3 },
-        { kind: 'review', chapter: 1, from: 4, to: 4 },
-        { kind: 'review', chapter: 1, from: 5, to: 5 },
-        { kind: 'learn', chapter: 1, from: 6, to: 6 },
+        { kind: 'review', chapter: 1, from: 1, to: 1 },
+        { kind: 'review', chapter: 2, from: 1, to: 1 },
       ])
     })
 
-    it('offers the rest as an optional refresh of every fading verse', async () => {
-      fetchChapter.mockResolvedValue(chapterOf(6))
-      render(page('BSB', 'EPH', fadedFor(5)))
-      await screen.findByText(/Words of 1:1/)
-
-      await userEvent.setup().click(screen.getByRole('button', { name: 'Refresh 5 fading verses' }))
-      expect(onStart).toHaveBeenCalledWith(
-        [1, 2, 3, 4, 5].map((v) => ({ kind: 'review', chapter: 1, from: v, to: v })),
-      )
-    })
-
-    it('needs no separate refresh while the warm-up covers every fading verse', async () => {
-      fetchChapter.mockResolvedValue(chapterOf(6))
-      render(page('BSB', 'EPH', fadedFor(2)))
-      await screen.findByText(/Words of 1:1/)
-
-      expect(screen.getByRole('button', { name: 'Keep going' })).toBeEnabled()
-      expect(screen.queryByRole('button', { name: /^Refresh/ })).not.toBeInTheDocument()
+    it('keeps a single review optional on a completed page', async () => {
+      render(page('BSB', 'EPH', { ...learned(3, '2999-01-01'), ...learned(1) }))
+      expect(await screen.findByRole('button', { name: 'Every verse here is kept' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: '1 verse due for review' })).toBeEnabled()
     })
   })
 })

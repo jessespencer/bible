@@ -107,6 +107,8 @@ Vanilla TypeScript + Vite for Atlas, Lineage and Bread Alone, with no framework.
 ```bash
 pnpm install
 pnpm dev              # every app on one port: http://localhost:5170/bible/atlas/
+pnpm test:atlas       # smoke tests: verse numbering, references, the shipped data files
+pnpm test:lineage     # smoke tests: timeline data, scale, scripture references
 pnpm test:byheart
 pnpm test:bread
 pnpm build            # builds every app
@@ -132,7 +134,7 @@ All four apps are deployed together to GitHub Pages via `.github/workflows/deplo
 - By Heart → `https://jessespencer.dev/bible/byheart/`
 - Bread Alone → `https://jessespencer.dev/bible/bread/`
 
-The workflow runs By Heart's and Bread Alone's tests, builds each app into its own folder of a combined `dist/`, and `pages/index.html` sends `/bible/` on to Atlas. Lineage and Bread Alone have no Bible text of their own to ship: they read Atlas's `data/` from `../atlas/`.
+The workflow runs every app's tests, builds each app into its own folder of a combined `dist/`, and `pages/index.html` sends `/bible/` on to Atlas. Lineage and Bread Alone have no Bible text of their own to ship: they read Atlas's `data/` from `../atlas/`.
 
 The apps used to live at `/rainbow/` and `/rainbow/timeline/`. Those addresses redirect here from the `jessespencer.github.io` repo, keeping any `?ref=` or `?figure=`.
 

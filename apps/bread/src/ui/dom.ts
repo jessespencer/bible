@@ -25,6 +25,8 @@ const ICONS = {
   rotateCcw: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   // Atlas's own mark, the arches of its arc diagram, for the links that open a verse there.
   atlas: APPS.find((app) => app.id === "atlas")!.icon,
+  // By Heart's heart, for the links that open a verse there to learn.
+  byheart: APPS.find((app) => app.id === "byheart")!.icon,
 } as const;
 
 export type IconName = keyof typeof ICONS;
