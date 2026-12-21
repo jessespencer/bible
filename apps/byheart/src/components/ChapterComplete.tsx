@@ -1,4 +1,4 @@
-import { Heart } from './Heart'
+import { HeartPath } from './Heart'
 
 interface ChapterCompleteProps {
   reference: string
@@ -9,25 +9,17 @@ interface ChapterCompleteProps {
 
 export const ChapterComplete = ({ reference, count, onRecite, onExit }: ChapterCompleteProps) => (
   <main className="session session-end chapter-complete">
-    <div className="chapter-seal" aria-hidden="true">
-      <svg viewBox="-100 -70 200 140">
-        {[1, -1].map((side) => (
-          <g key={side} transform={`scale(${side} 1)`}>
-            <path d="M-10 61 Q78 42 54 -35" fill="none" stroke="currentColor" strokeWidth="1.5" />
-            {[[12, 54], [29, 46], [43, 35], [53, 20], [58, 3], [58, -15]].map(([x, y], i) => (
-              <g key={x + '-' + y} transform={`translate(${x} ${y}) rotate(${64 - i * 15})`}>
-                <path d="M0 0 Q-16 -6 -13 -20 Q-2 -15 0 0 M0 0 Q14 -4 15 -19 Q4 -15 0 0" />
-              </g>
-            ))}
-            <path d="M54 -31 Q42 -42 46 -56 Q56 -48 54 -31" />
-          </g>
-        ))}
-        {Array.from({ length: 16 }, (_, i) => (
-          <path key={i} transform={`rotate(${i * 22.5})`} d={i % 2 ? 'M0 -38 l1 8 h-2Z' : 'M0 -47 l1 17 h-2Z'} />
-        ))}
-      </svg>
-      <Heart />
-    </div>
+    <svg className="chapter-seal" viewBox="-70 -62 140 124" aria-hidden="true" fill="currentColor">
+      <g transform="translate(0 12) scale(2.7) translate(-12 -12)">
+        <HeartPath />
+      </g>
+      <path
+        d="M0 -48v11 M-28 -40l6 10 M28 -40l-6 10 M-47 -17l10 5 M47 -17l-10 5"
+        stroke="currentColor"
+        strokeWidth="3.8"
+        strokeLinecap="round"
+      />
+    </svg>
     <p className="chapter-award">Chapter complete</p>
     <h1>{reference}</h1>
     <p className="session-message">You’ve learned all {count} verses by heart.</p>

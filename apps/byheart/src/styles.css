@@ -2748,26 +2748,9 @@ kbd {
 }
 
 .chapter-seal {
-  width: clamp(10rem, 28vh, 14rem);
-  display: grid;
-  place-items: center;
+  width: min(100%, 10.75rem, 28vh);
   color: var(--rubric);
-}
-
-.chapter-seal > * {
-  grid-area: 1 / 1;
-}
-
-.chapter-seal > svg {
-  width: 100%;
-  fill: currentColor;
-  animation: bloom 1s var(--spring) both;
-}
-
-.chapter-seal .heart svg {
-  width: 2.8rem;
-  height: 2.8rem;
-  fill: currentColor;
+  animation: bloom 0.65s var(--spring) both;
 }
 
 .chapter-award {
