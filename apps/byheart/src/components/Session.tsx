@@ -16,6 +16,8 @@ import { askedLabel, emptyHeard, logRecital, recordTest, scoreSpeech, scoreVerse
 import { loadSettings, saveSettings, type Settings, type Typing } from '../lib/settings'
 import { pickBlanks, senseLines, tokenize } from '../lib/text'
 import { Back } from './Back'
+import { bookRecital, learnedBook, rememberNumbering } from '../lib/milestones'
+import { BookComplete } from './BookComplete'
 import { ChapterComplete } from './ChapterComplete'
 import { Heart } from './Heart'
 import { Footnotes } from './Footnotes'
@@ -40,7 +42,7 @@ interface SessionProps {
   // Where Back lands, by name, e.g. "Ephesians 2".
   returnTo: string
   onExit: () => void
-  onRecite?: (run: SessionItem) => void
+  onRecite?: (runs: SessionItem[]) => void
   section?: { name: string; onNext?: () => void }
 }
 
@@ -76,7 +78,7 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
   const [attempt, setAttempt] = useState(0)
   const [flourish, setFlourish] = useState<'pass' | 'again'>()
   const [speaking, setSpeaking] = useState(false)
-  const [completed, setCompleted] = useState<{ chapter: number; count: number; last: number }>()
+  const [completed, setCompleted] = useState<{ chapter: number; count: number; last: number; bookCount: number }>()
   const [tally, setTally] = useState({ verses: 0, stumbles: 0 })
   const [settings, setSettings] = useState<Settings>(loadSettings)
   const [test, setTest] = useState<{ phase: 'ready' | 'running' | 'done'; startedAt: number; seconds: number }>({
@@ -114,7 +116,11 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
     if (!item || textReady) return
     let current = true
     fetchChapter(translation, book, item.chapter, part)
-      .then((verses) => current && setChapterText({ chapter: item.chapter, part, verses }))
+      .then((verses) => {
+        if (!current) return
+        rememberNumbering(translation, book, item.chapter, verses)
+        setChapterText({ chapter: item.chapter, part, verses })
+      })
       .catch((e: Error) => current && setLoadError(e.message || 'This translation needs a key. Add yours on the page.'))
     return () => {
       current = false
@@ -209,7 +215,7 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
         const last = parts.length > 1 ? parts[parts.length - 1][1] : verses[verses.length - 1].verse
         const numbers = parts.length > 1 ? Array.from({ length: last }, (_, i) => i + 1) : verses.map((v) => v.verse)
         if (numbers.every((n) => n === item!.from || progress[verseKey(translation, book.code, chapter, n)]?.box > 0)) {
-          setCompleted({ chapter, count: numbers.length, last })
+          setCompleted({ chapter, count: numbers.length, last, bookCount: learnedBook(translation, book, progress, firstKey) })
         }
       }
       record(item!.from, (r) => (r.box === 0 ? gradeRecall({ ...r, stage: RUN_STAGE }, true) : r))
@@ -343,12 +349,22 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
   }
 
   if (!item && completed) {
-    const { chapter, count, last } = completed
+    const { chapter, count, last, bookCount } = completed
+    if (bookCount) {
+      return (
+        <BookComplete
+          book={book}
+          count={bookCount}
+          onRecite={onRecite && (() => onRecite(bookRecital(book)))}
+          onExit={onExit}
+        />
+      )
+    }
     return (
       <ChapterComplete
         reference={`${book.name} ${chapter}`}
         count={count}
-        onRecite={onRecite && (() => onRecite({ kind: 'run', chapter, from: 1, to: last }))}
+        onRecite={onRecite && (() => onRecite([{ kind: 'run', chapter, from: 1, to: last }]))}
         onExit={onExit}
       />
     )
