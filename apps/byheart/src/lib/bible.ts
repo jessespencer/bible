@@ -121,9 +121,12 @@ export const getTranslation = (id: string) =>
 
 export const getBook = (code: string) => BOOKS.find((b) => b.code === code) ?? BOOKS[48]
 
+export const defaultVerseCount = (book: Book, chapter: number, translation: string) =>
+  translation === 'ESV' && book.code === '3JN' ? 15 : canon[BOOKS.findIndex((b) => b.code === book.code)].verseCounts[chapter - 1]
+
 // Verses per chapter in the ESV, which numbers as the KJV does except that 3 John runs to 15.
 const esvVerses = (book: Book, chapter: number) =>
-  book.code === '3JN' ? 15 : canon[BOOKS.findIndex((b) => b.code === book.code)].verseCounts[chapter - 1]
+  defaultVerseCount(book, chapter, 'ESV')
 
 const OPEN_END = 999
 

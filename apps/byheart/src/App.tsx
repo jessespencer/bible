@@ -146,7 +146,7 @@ export const App = () => {
     return (
       <Session
         key={session[0]?.kind}
-        onRecite={(run) => withTransition('screen', () => setSession([run]))}
+        onRecite={(runs) => withTransition('screen', () => setSession(runs))}
         items={session}
         book={book}
         translation={place.translation}
