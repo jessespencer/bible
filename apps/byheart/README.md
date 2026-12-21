@@ -2,7 +2,7 @@
 
 A typographic app for memorizing Scripture, up to whole books. The chapter is printed as a page: unlearned verses are grey, and they darken as you learn them. A first visit asks which book and translation to begin with.
 
-There is no daily quota. Keep going learns the next new verse and first warms up with the three verses that have faded most since you last reviewed them. If more have faded, a separate button refreshes them all, whenever you like.
+**Learn verse** opens the first unfinished verse on the current page. Reviews are optional. The **due for review** button covers learned verses across the current book and translation, in Scripture order. A verse stays in your by-heart count when its review date arrives. The first review is scheduled for tomorrow. Successful reviews spread out over time, and a stumble brings the verse back tomorrow.
 
 From the repo root:
 
