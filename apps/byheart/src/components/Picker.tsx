@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { BOOKS, TRANSLATIONS, findBooks, getTranslation, type Book } from '../lib/bible'
 import type { Progress } from '../lib/memory'
+import { Icon } from './Icon'
 
 const kept = (progress: Progress) =>
   Object.entries(progress)
@@ -75,9 +76,7 @@ const Picker = ({ label, value, hotkey, panel, children }: PickerProps) => {
         onClick={() => setOpen(!open)}
       >
         <span>{value}</span>
-        <svg viewBox="0 0 10 6" aria-hidden="true">
-          <path d="M1 1l4 4 4-4" />
-        </svg>
+        <Icon name="down" />
       </button>
       {open && (
         <>
@@ -204,7 +203,7 @@ const Contents = ({ book, translation, progress, onPick, onClose }: BookPickerPr
           ) : target ? (
             <>
               {target.name}
-              {chapter && ` ${Math.min(chapter, target.chapters)}`} <kbd aria-hidden="true">↵</kbd>
+              {chapter && ` ${Math.min(chapter, target.chapters)}`} <kbd aria-hidden="true"><Icon name="enter" /></kbd>
             </>
           ) : (
             'No book by that name'

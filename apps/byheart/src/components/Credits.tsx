@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Translation } from "../lib/bible";
+import { Icon } from "./Icon";
 
 /** The rights holder's short line and links, quiet beside the text: "ESV® Bible © Crossway · esv.org". */
 export const CreditLinks = ({ translation }: { translation: Translation }) => (
@@ -44,7 +45,7 @@ export const Credits = ({ children }: { children: ReactNode }) => {
         >
           <form method="dialog">
             <button className="credits-close" aria-label="Close">
-              ×
+              <Icon name="close" />
             </button>
           </form>
           <h2 id="credits-title">Credits</h2>
