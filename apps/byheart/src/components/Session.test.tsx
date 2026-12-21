@@ -140,18 +140,18 @@ describe('Session on Thread', () => {
 })
 
 describe('Learning a chapter', () => {
-  const finishFirstVerse = async (kept: number[], translation = 'ESV') => {
+  const finishFirstVerse = async (kept: number[], code = 'JUD') => {
     localStorage.clear()
     const onRecite = vi.fn()
     const progress = Object.fromEntries(verses(1, 25).map(({ verse }) => [
-      `${translation}:JUD:1:${verse}`,
+      `ESV:${code}:1:${verse}`,
       { stage: 6, box: kept.includes(verse) ? 1 : 0, due: '', lapses: 0 },
     ]))
     render(
       <Session
         items={[{ kind: 'learn', chapter: 1, from: 1, to: 1 }]}
-        book={getBook('JUD')}
-        translation={translation}
+        book={getBook(code)}
+        translation="ESV"
         progress={progress}
         onRecord={vi.fn()}
         returnTo="Jude 1"
@@ -164,13 +164,22 @@ describe('Learning a chapter', () => {
     return onRecite
   }
 
-  it('celebrates the last gap and offers a recital across all parts', async () => {
+  it('celebrates the entire book when a gap in the first part of Jude is filled', async () => {
     const onRecite = await finishFirstVerse(verses(2, 25).map((v) => v.verse))
+    expect(screen.getByText('Book complete')).toBeInTheDocument()
+    expect(screen.getByText('1 chapter · 25 verses')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Recite the book' }))
+    expect(onRecite).toHaveBeenCalledWith([{ kind: 'run', chapter: 1, from: 1, to: 999 }])
+  })
+
+  it('offers the chapter recital while another chapter is unfinished', async () => {
+    fetchChapter.mockResolvedValue(verses(1, 23))
+    const onRecite = await finishFirstVerse(verses(2, 23).map((v) => v.verse), 'EPH')
     expect(screen.getByText('Chapter complete')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Back to the chapter' })).toBeInTheDocument()
-    expect(screen.getByText(/all 25 verses/)).toBeInTheDocument()
+    expect(screen.getByText(/all 23 verses/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Recite the chapter' }))
-    expect(onRecite).toHaveBeenCalledWith({ kind: 'run', chapter: 1, from: 1, to: 25 })
+    expect(onRecite).toHaveBeenCalledWith([{ kind: 'run', chapter: 1, from: 1, to: 23 }])
   })
 
   it('keeps the normal ending for a single completed part', async () => {

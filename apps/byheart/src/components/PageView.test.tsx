@@ -53,6 +53,19 @@ afterEach(() => {
 })
 
 describe('PageView', () => {
+  it('reopens the book award from the tally and returns with Escape', async () => {
+    const user = userEvent.setup()
+    const progress = Object.fromEntries(chapterIn('BSB').map(({ verse }) => [
+      `BSB:JUD:1:${verse}`, { stage: 7, box: 1, due: '', lapses: 0 },
+    ]))
+    render(page('BSB', 'JUD', progress))
+    await user.click(await screen.findByRole('button', { name: 'Book complete' }))
+    expect(screen.getByText('1 chapter · 3 verses')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: 'Book complete' })).toBeInTheDocument()
+  })
+
+
   it('keeps the last translation printed while the next one loads', async () => {
     const { rerender } = render(page('BSB'))
     await screen.findByText(/BSB words of 1:1/)

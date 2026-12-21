@@ -23,6 +23,8 @@ import {
 } from "../lib/greek";
 import { inkLevel, isDue, verseKey, type Progress } from "../lib/memory";
 import { canTransition, prefersStillness, withTransition } from "../lib/motion";
+import { bookRecital, learnedBook, rememberNumbering } from "../lib/milestones";
+import { BookComplete } from "./BookComplete";
 import { AppSwitcher } from "./AppSwitcher";
 import { Backup } from "./Backup";
 import { CreditLinks, Credits } from "./Credits";
@@ -69,6 +71,7 @@ export const PageView = (props: PageViewProps) => {
     id: string;
     range: [number, number];
   }>();
+  const [showAward, setShowAward] = useState(false);
   const [keyAttempt, setKeyAttempt] = useState(0);
   const [greekOn, setGreekOn] = useState(false);
   const [greek, setGreek] = useState<GreekData>();
@@ -108,6 +111,7 @@ export const PageView = (props: PageViewProps) => {
     fetchChapter(translation, book, chapter, part)
       .then((v) => {
         if (!live.current) return;
+        rememberNumbering(translation, book, chapter, v);
         // Turning from one page to the next cross-fades the text in place and eases what sits below it.
         // Otherwise, as on the first page, the text rises into place.
         const turned = printed.current === book.code && canTransition();
@@ -133,8 +137,12 @@ export const PageView = (props: PageViewProps) => {
   }, [translation, book, chapter, part, pageId]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) =>
-      e.key === "Escape" && setChosen(undefined);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setChosen(undefined);
+        setShowAward(false);
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -238,6 +246,18 @@ export const PageView = (props: PageViewProps) => {
     if (target !== chapter) props.onChapter(target);
   };
 
+  const bookCount = learnedBook(translation, book, progress);
+  if (showAward && bookCount) {
+    return (
+      <BookComplete
+        book={book}
+        count={bookCount}
+        onRecite={() => props.onStart(bookRecital(book))}
+        onExit={() => setShowAward(false)}
+      />
+    );
+  }
+
   const greekPieces = (v: Verse) => {
     const tagged = greekReady?.verses[`${chapter}:${v.verse}`];
     return tagged && splitVerse(v.text, tagged);
@@ -336,6 +356,11 @@ export const PageView = (props: PageViewProps) => {
         <p className="tally">
           <strong>{kept.length}</strong>{" "}
           {kept.length === 1 ? "verse" : "verses"} by heart
+          {bookCount > 0 && (
+            <button type="button" className="book-badge" onClick={() => setShowAward(true)}>
+              <span aria-hidden="true">✦ </span>Book complete
+            </button>
+          )}
         </p>
         <div className="hero-actions">
           <button
@@ -369,16 +394,7 @@ export const PageView = (props: PageViewProps) => {
           <button
             type="button"
             className="quiet"
-            onClick={() =>
-              props.onStart(
-                Array.from({ length: book.chapters }, (_, i) => ({
-                  kind: "run" as const,
-                  chapter: i + 1,
-                  from: 1,
-                  to: 999,
-                })),
-              )
-            }
+            onClick={() => props.onStart(bookRecital(book))}
           >
             Recite the book
           </button>

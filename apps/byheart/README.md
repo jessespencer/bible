@@ -4,6 +4,8 @@ A typographic app for memorizing Scripture, up to whole books. The chapter is pr
 
 **Learn verse** opens the first unfinished verse on the current page. Reviews are optional. The **due for review** button covers learned verses across the current book and translation, in Scripture order. A verse stays in your by-heart count when its review date arrives. The first review is scheduled for tomorrow. Successful reviews spread out over time, and a stumble brings the verse back tomorrow.
 
+Learning the last missing verse celebrates the chapter and offers a recital. Finish every chapter in the same translation and you earn a gold book award instead. Select **Book complete** beside your verse tally to see it again or recite the whole book.
+
 From the repo root:
 
 ```bash
