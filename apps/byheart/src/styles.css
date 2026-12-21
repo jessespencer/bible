@@ -91,6 +91,25 @@ button:disabled {
   border-radius: 2px;
 }
 
+.icon {
+  vertical-align: -0.15em;
+}
+
+kbd .icon {
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.22em;
+}
+
+.theme, .credits-close, .note-head .close, .dock-copy {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.theme:active, .credits-close:active, .note-head .close:active, .dock-copy:active {
+  transform: scale(0.96);
+}
+
 kbd {
   font: inherit;
   font-size: 0.8em;
@@ -202,14 +221,14 @@ kbd {
   right: 0.9rem;
   background: none;
   border: none;
-  color: var(--soft);
-  font-size: 1.4rem;
+  color: var(--ink);
+  font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
 }
 
 .credits-close:hover {
-  color: var(--ink);
+  color: var(--rubric);
 }
 
 /* The page */
@@ -238,7 +257,7 @@ kbd {
   color: var(--rubric);
 }
 
-.wordmark svg {
+.wordmark svg:not(.icon) {
   display: inline-block;
   width: 1em;
   height: 1em;
@@ -256,12 +275,8 @@ kbd {
   margin-right: auto;
 }
 
-.wordmark .apps-chevron {
-  width: 0.5em;
-  height: 0.3em;
-  margin: 0 0 0 0.4em;
-  vertical-align: 0.12em;
-  stroke-width: 1.4;
+.wordmark .icon {
+  margin-left: 0.25em;
   transition: transform 0.25s var(--spring);
 }
 
@@ -271,7 +286,7 @@ kbd {
   z-index: 7;
 }
 
-.apps-trigger[aria-expanded='true'] .apps-chevron {
+.apps-trigger[aria-expanded='true'] .icon {
   transform: rotate(180deg);
 }
 
@@ -296,13 +311,7 @@ kbd {
 
 .pick-trigger svg {
   flex: none;
-  width: 0.5em;
-  height: 0.3em;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  align-self: center;
   transition: transform 0.25s var(--spring);
 }
 
@@ -608,8 +617,8 @@ kbd {
 
 .theme {
   text-decoration: none;
-  font-size: 1.1rem;
-  line-height: 1;
+  font-size: 1.15rem;
+  color: var(--ink);
 }
 
 .hero {
@@ -946,16 +955,6 @@ kbd {
   transition: color 0.2s ease, background 0.2s ease;
 }
 
-.dock-copy svg {
-  width: 1.05rem;
-  height: 1.05rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .dock-copy:hover:not(:disabled) {
   color: var(--slip-ink);
   background: color-mix(in srgb, var(--slip-ink) 9%, transparent);
@@ -1089,8 +1088,8 @@ kbd {
 }
 
 .welcome .pick-trigger svg {
-  width: 0.42em;
-  height: 0.26em;
+  width: 0.8em;
+  height: 0.8em;
 }
 
 /* The choices sit mid-page with no room to hang the contents below them, so it opens centred. */
@@ -1315,16 +1314,7 @@ kbd {
 }
 
 .back svg {
-  position: relative;
-  top: 0.09em;
   flex: none;
-  width: 0.42em;
-  height: 0.7em;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
   transition: transform 0.25s var(--spring);
 }
 
@@ -2562,6 +2552,23 @@ kbd {
   mix-blend-mode: normal;
 }
 
+@media (max-width: 22.5rem) {
+  .apps-trigger span {
+    display: none;
+  }
+
+  .apps-trigger svg:not(.icon) {
+    margin-right: 0;
+  }
+
+  .dock-ref {
+    white-space: normal;
+    line-height: 1.1;
+    font-size: 1rem;
+    padding-right: 0;
+  }
+}
+
 @media (max-width: 34rem) {
   body {
     font-size: 18px;
@@ -2578,7 +2585,44 @@ kbd {
   }
 
   .masthead {
-    gap: 0.75rem;
+    gap: 0.5rem;
+  }
+
+  .apps-trigger {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    font-size: 1.05rem;
+  }
+
+  .masthead .pick-trigger {
+    gap: 0.15em;
+    min-height: 2.75rem;
+    align-items: center;
+  }
+
+  .masthead .pick-trigger + .pick-trigger {
+    flex-shrink: 0;
+  }
+
+  .theme {
+    margin-right: -0.5rem;
+  }
+
+  .dock-slip {
+    padding-inline: 0.65rem;
+  }
+
+  .dock-copy {
+    margin-right: 0.2rem;
+  }
+
+  .dock-actions {
+    gap: 0.5rem;
+    padding-left: 0.5rem;
+  }
+
+  .dock .primary {
+    padding-inline: 0.7em;
   }
 
   /* On a phone the slip becomes a sheet, in two columns within reach of a thumb. */
@@ -2752,10 +2796,9 @@ kbd {
 }
 
 .book-seal {
-  width: min(85%, 22rem, 45vh);
+  width: min(78%, 17rem, 38vh);
   position: relative;
   color: var(--gold);
-  background: radial-gradient(ellipse, color-mix(in srgb, var(--gold) 12%, transparent), transparent 70%);
 }
 
 .book-seal svg {
@@ -2765,29 +2808,20 @@ kbd {
 
 .book-seal svg + svg {
   position: absolute;
-  top: 32%;
-  left: 42%;
-  width: 16%;
+  top: 18%;
+  left: 36%;
+  width: 28%;
   fill: var(--rubric);
   animation: bloom 0.85s var(--spring) both;
 }
 
 .book-rays {
-  transform-origin: 50% 47%;
+  transform-origin: 50% 36%;
   animation: radiate 1.2s var(--ease-out) both;
-}
-
-.book-star {
-  animation: glimmer 1s var(--ease-out) both;
 }
 
 @keyframes radiate {
   from { opacity: 0; transform: scale(0.35); }
-}
-
-@keyframes glimmer {
-  from { opacity: 0; transform: scale(0); }
-  50% { opacity: 1; transform: scale(1.45); }
 }
 
 .book-complete .chapter-award, .book-totals, .book-badge {

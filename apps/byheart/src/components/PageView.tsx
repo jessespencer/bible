@@ -33,6 +33,7 @@ import { GreekNote } from "./GreekNote";
 import { LeafSkeleton } from "./LeafSkeleton";
 import { BookPicker, TranslationPicker } from "./Picker";
 import type { SessionItem } from "./Session";
+import { Icon } from "./Icon";
 
 interface PageViewProps {
   book: Book;
@@ -368,7 +369,7 @@ export const PageView = (props: PageViewProps) => {
           onClick={(e) => props.onTheme(e.currentTarget)}
           aria-label="Switch between day and night"
         >
-          {theme === "light" ? "☾" : "☼"}
+          <Icon name={theme === "light" ? "moon" : "sun"} />
         </button>
       </header>
 
@@ -761,7 +762,7 @@ const VerseSlip = ({
             disabled={!passage}
             onClick={copy}
           >
-            {copied === "done" ? <CheckIcon /> : <CopyIcon />}
+            <Icon name={copied === "done" ? "check" : "copy"} />
           </button>
           <span className="sr-only" role="status">
             {copied === "done" && `Copied ${reference}`}
@@ -790,19 +791,6 @@ const VerseSlip = ({
 };
 
 // Lucide "copy" and "check".
-const CopyIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-  </svg>
-);
-
-const CheckIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M20 6 9 17l-5-5" />
-  </svg>
-);
-
 interface KeyFormProps {
   translation: Translation;
   message: string;

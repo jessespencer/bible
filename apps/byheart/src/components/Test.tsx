@@ -5,6 +5,7 @@ import { senseLines } from '../lib/text'
 import { VoiceMeter } from './VoiceMeter'
 import { Heart } from './Heart'
 import { PassageText } from './PassageText'
+import { Icon } from './Icon'
 
 const MODE_NAMES: Record<TestMode, string> = {
   speaking: 'said aloud',
@@ -155,7 +156,14 @@ export const Scorecard = ({ book, translation, scores, seconds, mode, previous, 
         {scores.map((s) => (
           <li key={`${s.chapter}:${s.verse}`} className={s.clean ? 'clean' : 'stumbled'}>
             <span className="score-ref">{scores[0].chapter === scores[scores.length - 1].chapter ? s.verse : `${s.chapter}:${s.verse}`}</span>
-            <span className="score-mark">{s.missed ? `${s.missed} missed` : '✓'}</span>
+            <span className="score-mark">
+              {s.missed ? `${s.missed} missed` : (
+                <>
+                  <Icon name="check" />
+                  <span className="sr-only">Correct</span>
+                </>
+              )}
+            </span>
           </li>
         ))}
       </ol>

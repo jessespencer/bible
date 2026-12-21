@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import type { GreekData, GreekTag, GreekWord } from '../lib/greek'
+import { Icon } from './Icon'
 
 interface GreekNoteProps {
   data: GreekData
@@ -93,7 +94,7 @@ export const GreekNote = ({ data, tag, reference, anchor, onGo, onClose }: Greek
       <header className="note-head">
         <span>{reference}</span>
         <button type="button" className="quiet close" onClick={onClose} aria-label="Close the note">
-          ×
+          <Icon name="close" />
         </button>
       </header>
       {tag.greek.map((word) => (

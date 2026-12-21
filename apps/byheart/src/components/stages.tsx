@@ -5,6 +5,7 @@ import type { Typing } from '../lib/settings'
 import { cleanWord, shuffled, vanishOrder, type Token } from '../lib/text'
 import { VoiceMeter } from './VoiceMeter'
 import { PassageText, type Reveal, type WordState } from './PassageText'
+import { Icon } from './Icon'
 
 export interface TypedProgress {
   reached: number
@@ -235,7 +236,7 @@ export const TypedStage = (props: TypedStageProps) => {
           >
             Redo{' '}
             <kbd>
-              <span aria-hidden="true">⌫</span>
+              <Icon name="backspace" />
               <span className="sr-only">Backspace</span>
             </kbd>
           </button>

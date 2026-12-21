@@ -1,6 +1,7 @@
 import { APPS, appSwitchHref } from '@jessespencer/bible-ui/apps'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { HeartMark } from './Heart'
+import { Icon } from './Icon'
 
 // The family's app switcher, set in By Heart's own type: the wordmark opens a sheet of the apps.
 export const AppSwitcher = () => {
@@ -37,10 +38,8 @@ export const AppSwitcher = () => {
         onClick={() => setOpen(!open)}
       >
         <HeartMark />
-        By Heart
-        <svg className="apps-chevron" viewBox="0 0 10 6" aria-hidden="true">
-          <path d="M1 1l4 4 4-4" />
-        </svg>
+        <span>By Heart</span>
+        <Icon name="down" />
       </button>
       {open && (
         <>

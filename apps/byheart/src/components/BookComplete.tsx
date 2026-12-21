@@ -11,32 +11,10 @@ interface BookCompleteProps {
 
 const IlluminatedBook = () => (
   <div className="book-seal" aria-hidden="true">
-    <svg viewBox="-160 -110 320 205" fill="currentColor">
-      <g className="book-rays">
-        {Array.from({ length: 37 }, (_, i) => (
-          <path key={i} transform={`rotate(${(i - 18) * 6} 0 -14)`}
-            d={`M-0.9 -50 L0 ${i % 3 === 0 ? -102 : i % 2 ? -76 : -88} L0.9 -50Z`} />
-        ))}
-      </g>
-      {[1, -1].map((side) => (
-        <g key={side} transform={`scale(${side} 1)`}>
-          {[[92, -45, 1], [131, -9, .62], [108, 24, .42], [57, -86, .45], [119, 59, .8]].map(([x, y, size], i) => (
-            <g key={x} transform={`translate(${x} ${y}) scale(${size})`}>
-              <path className="book-star" style={{ animationDelay: `${i * 120}ms` }}
-                d="M0 -14 Q1 -1 10 0 Q1 1 0 14 Q-1 1 -10 0 Q-1 -1 0 -14" />
-            </g>
-          ))}
-          <g stroke="currentColor" strokeLinejoin="round" strokeWidth="2" fill="var(--paper)">
-            <path d="M0 79 Q30 65 88 68 L88 14 L0 33Z" />
-            <path d="M0 74 Q32 55 82 62 L82 10 L0 30Z" />
-            <path d="M0 70 Q34 48 75 55 L75 2 Q32 -2 0 26Z" />
-            {[0, 1, 2, 3].map((n) => (
-              <path key={n} d="M12 33 Q38 17 63 17" transform={`translate(0 ${n * 7})`} strokeWidth="1.2" />
-            ))}
-          </g>
-        </g>
-      ))}
-      <path d="M-47 61 L-47 91 L-40 84 L-33 88 L-33 58Z" fill="var(--rubric)" />
+    <svg viewBox="-110 -90 220 170" fill="none" stroke="currentColor" strokeWidth="4"
+      strokeLinecap="round" strokeLinejoin="round">
+      <path className="book-rays" d="M0 -80v11 M-33 -71l6 10 M33 -71l-6 10 M-55 -49l10 5 M55 -49l-10 5" />
+      <path d="M0 18Q-34 -4 -76 2v55q42 -6 76 16 34 -22 76 -16V2Q34 -4 0 18v55" />
     </svg>
     <HeartMark />
   </div>
