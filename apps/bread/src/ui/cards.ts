@@ -1,6 +1,6 @@
 /**
  * The answer: three verse cards that rise in turn. Each opens onto the verses around it, copies,
- * becomes an image to share, or opens in Atlas with its cross-references.
+ * becomes an image to share, opens in Atlas with its cross-references, or opens in By Heart to learn.
  */
 
 import { createSkeleton } from "@jessespencer/bible-ui/skeleton";
@@ -18,6 +18,7 @@ export interface CardsConfig {
   text: string[];
   translation: Translation;
   atlasHref: (verse: number) => string;
+  byHeartHref: (verse: number) => string;
 }
 
 const copy = async (text: string) => {
@@ -29,7 +30,7 @@ const copy = async (text: string) => {
   }
 };
 
-const card = ({ text, translation, atlasHref }: CardsConfig, verse: number, position: number) => {
+const card = ({ text, translation, atlasHref, byHeartHref }: CardsConfig, verse: number, position: number) => {
   const reference = indexToLabel(verse);
   const item = el("li", "card");
   item.style.setProperty("--i", String(position));
@@ -72,6 +73,10 @@ const card = ({ text, translation, atlasHref }: CardsConfig, verse: number, posi
   atlas.href = atlasHref(verse);
   atlas.append(icon("atlas"));
   el("span", "sr-only", atlas).textContent = "Cross-references in Atlas";
+  const byHeart = el("a", "card__action", actions);
+  byHeart.href = byHeartHref(verse);
+  byHeart.append(icon("byheart"));
+  el("span", "sr-only", byHeart).textContent = "Learn this by heart";
   actions.prepend(context, copyButton, imageButton);
 
   context.addEventListener("click", () => {

@@ -212,7 +212,10 @@ const envKey = (t: Translation) => {
   return (t.apiBibleId ? import.meta.env.VITE_API_BIBLE_KEY : import.meta.env.VITE_ESV_KEY) ?? ''
 }
 
-export const getKey = (t: Translation) => localStorage.getItem(keyStore(t)) || envKey(t)
+// A reader who added an ESV key in Bread Alone, Atlas or Lineage has it here too.
+const sharedKey = (t: Translation) => (isEsv(t) ? localStorage.getItem('bui-esv-key') : null)
+
+export const getKey = (t: Translation) => localStorage.getItem(keyStore(t)) || sharedKey(t) || envKey(t)
 export const setKey = (t: Translation, key: string) => localStorage.setItem(keyStore(t), key.trim())
 
 // Licensed text stays in memory, never on disk, and only the two most recent chapters

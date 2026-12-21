@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { BOOKS, findBooks } from './bible'
+import { afterEach, describe, expect, it } from 'vitest'
+import { BOOKS, findBooks, getKey, getTranslation } from './bible'
 
 const names = (query: string) => findBooks(query).matches.map((b) => b.name)
 
@@ -67,5 +67,21 @@ describe('findBooks', () => {
 
   it('finds nothing for letters no book contains', () => {
     expect(findBooks('qq')).toMatchObject({ matches: [], best: undefined })
+  })
+})
+
+describe('getKey', () => {
+  afterEach(() => localStorage.clear())
+
+  it("uses the ESV key the other apps keep when By Heart has none of its own", () => {
+    localStorage.setItem('bui-esv-key', 'shared-key')
+    expect(getKey(getTranslation('ESV'))).toBe('shared-key')
+    localStorage.setItem('byheart.esvKey', 'own-key')
+    expect(getKey(getTranslation('ESV'))).toBe('own-key')
+  })
+
+  it("doesn't offer the ESV key to API.Bible", () => {
+    localStorage.setItem('bui-esv-key', 'shared-key')
+    expect(getKey(getTranslation('NIV'))).not.toBe('shared-key')
   })
 })

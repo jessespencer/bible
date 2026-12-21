@@ -6,7 +6,6 @@ import { initTooltips } from "@jessespencer/bible-ui/tooltip";
 import { createTranslationPicker } from "@jessespencer/bible-ui/translation-picker";
 import { appendEsvCredit, createEsvKeyForm, EsvKeyError, heldEsv, loadEsv } from "@jessespencer/bible-ui/esv";
 import {
-  DEFAULT_TRANSLATION,
   saveTranslation,
   savedTranslation,
   translationById,
@@ -15,7 +14,8 @@ import {
 import { parseNeedProfile } from "./search/needProfile.ts";
 import { createVerseSearch, type VerseSearch } from "./search/search.ts";
 import { topics } from "./search/topics.ts";
-import { around, indexToParam } from "./search/verses.ts";
+import { around } from "./search/verses.ts";
+import { atlasQuery, byHeartQuery } from "./appLinks.ts";
 import { readSharedVerses, verseShareUrl } from "./shareLink.ts";
 import { CONTEXT, showCards, skeletonCards } from "./ui/cards.ts";
 import { createComposer, topicName } from "./ui/composer.ts";
@@ -227,11 +227,9 @@ const setAnswered = (answered: boolean) => {
   else main.append(browse);
 };
 
-const atlasHref = (verse: number) => {
-  const atlas = APPS.find((a) => a.id === "atlas")!;
-  const tr = translation.id === DEFAULT_TRANSLATION.id ? "" : `&tr=${translation.id}`;
-  return `${appHref(atlas)}?ref=${indexToParam(verse)}${tr}`;
-};
+const appFor = (id: string) => appHref(APPS.find((a) => a.id === id)!);
+const atlasHref = (verse: number) => `${appFor("atlas")}${atlasQuery(verse, translation)}`;
+const byHeartHref = (verse: number) => `${appFor("byheart")}${byHeartQuery(verse, translation)}`;
 
 const renderHead = () => {
   resultsHeading.replaceChildren();
@@ -291,7 +289,7 @@ const render = async (current: () => boolean, waiting?: HTMLElement | null) => {
   if (!current()) return;
   swapIn(waiting);
   renderHead();
-  await showCards(list, { verses: shown, text, translation, atlasHref }, current);
+  await showCards(list, { verses: shown, text, translation, atlasHref, byHeartHref }, current);
   if (!current()) return;
   shareLink.disabled = !shown.length;
   if (translation.remote) resultsFoot.after(notice);

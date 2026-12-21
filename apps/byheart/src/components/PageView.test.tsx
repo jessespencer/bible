@@ -24,8 +24,14 @@ const held = () => {
   return { promise, finish }
 }
 
-const page = (translation: string, code = 'EPH', progress: Progress = {}) => (
+const page = (
+  translation: string,
+  code = 'EPH',
+  progress: Progress = {},
+  arrival?: { book: string; chapter: number; verse: number },
+) => (
   <PageView
+    arrival={arrival}
     book={getBook(code)}
     chapter={1}
     translation={translation}
@@ -117,6 +123,29 @@ describe('PageView', () => {
   })
 })
 
+describe('PageView opened at a verse', () => {
+  it('opens with the verse chosen and scrolled to, ready to learn', async () => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
+    render(page('BSB', 'EPH', {}, { book: 'EPH', chapter: 1, verse: 2 }))
+    await screen.findByText(/BSB words of 1:2/)
+
+    expect(screen.getByText('Ephesians 1:2')).toBeInTheDocument()
+    expect(document.getElementById('verse-2')).toHaveClass('chosen')
+    expect(scrolled.mock.contexts).toContain(document.getElementById('verse-2'))
+    scrolled.mockRestore()
+
+    await userEvent.setup().click(within(document.querySelector('.dock')!).getByRole('button', { name: 'Learn' }))
+    expect(onStart).toHaveBeenCalledWith([{ kind: 'learn', chapter: 1, from: 2, to: 2 }])
+  })
+
+  it('ignores a verse for another page', async () => {
+    render(page('BSB', 'EPH', {}, { book: 'JHN', chapter: 3, verse: 16 }))
+    await screen.findByText(/BSB words of 1:2/)
+    expect(document.querySelector('.chosen')).toBeNull()
+    expect(document.querySelector('.dock')).toBeNull()
+  })
+})
+
 // What a part of Jude would hold: Crossway lets a page show no more than half the book.
 const judeParts: [number, number][] = [
   [1, 9],
@@ -131,6 +160,14 @@ const judePart = (part: number): Verse[] => {
 describe('PageView in the ESV', () => {
   beforeEach(() => {
     fetchChapter.mockImplementation(async (_: string, __: unknown, ___: number, part = 0) => judePart(part))
+  })
+
+  it('opens at the part that holds a verse it was sent to', async () => {
+    render(page('ESV', 'JUD', {}, { book: 'JUD', chapter: 1, verse: 20 }))
+    await screen.findByText(/Jude words 20\./)
+    expect(fetchChapter).toHaveBeenLastCalledWith('ESV', expect.anything(), 1, 2)
+    expect(screen.getByRole('button', { name: 'Verses 18 to 25' })).toHaveAttribute('aria-current', 'page')
+    expect(document.getElementById('verse-20')).toHaveClass('chosen')
   })
 
   it('prints a book of one short chapter in parts, never more than half of it at once', async () => {
