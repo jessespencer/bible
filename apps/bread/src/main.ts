@@ -18,7 +18,7 @@ import { topics } from "./search/topics.ts";
 import { around, indexToParam } from "./search/verses.ts";
 import { readSharedVerses, verseShareUrl } from "./shareLink.ts";
 import { CONTEXT, showCards, skeletonCards } from "./ui/cards.ts";
-import { createComposer, topicName } from "./ui/composer.ts";
+import { createComposer, topicInSentence, topicName } from "./ui/composer.ts";
 import { el, icon, iconButton, prefersStillness, toast } from "./ui/dom.ts";
 
 // The topics and their phrases were tuned on the World English Bible, so search always reads it.
@@ -177,7 +177,7 @@ const showNeed = (topic: string | undefined) => {
   for (const [key, button] of needButtons) {
     const on = key === topic;
     button.setAttribute("aria-pressed", String(on));
-    button.title = on && !query ? `Let go of ${topicName(key).toLowerCase()}` : (otherNames.get(key) ?? "");
+    button.title = on && !query ? `Let go of ${topicInSentence(key)}` : (otherNames.get(key) ?? "");
   }
   // Bring it into the row's view without moving the page.
   const lit = needButtons.get(topic ?? "");
@@ -243,7 +243,7 @@ const renderHead = () => {
   const need = parseNeedProfile(query, steered);
   const title = el("h2", "results__title", resultsHeading);
   title.append(need.primaryTopic === "general" ? "Three verses for today" : "Three verses for ");
-  if (need.primaryTopic !== "general") el("em", "", title).textContent = topicName(need.primaryTopic).toLowerCase();
+  if (need.primaryTopic !== "general") el("em", "", title).textContent = topicInSentence(need.primaryTopic);
   if (query) el("p", "results__query", resultsHeading).textContent = `“${query}”`;
   showNeed(need.primaryTopic);
 };
