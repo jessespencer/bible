@@ -339,6 +339,70 @@ export const topics: Record<string, TopicDefinition> = {
     relatedTopics: ["anxiety", "gratitude"],
     defaultIntent: "wisdom",
   },
+  spirit: {
+    label: "The Holy Spirit / Help / Gifts",
+    starter: "I want to know the Holy Spirit's help with",
+    // Phrases rather than "spirit" alone, so "my spirit is crushed" isn't heard as the Holy Spirit.
+    keywords: [
+      "holy spirit", "the spirit", "god's spirit", "spirit of god", "his spirit", "holy ghost",
+      "comforter", "pentecost", "spiritual gifts", "gift of tongues",
+      "speaking in tongues", "filled with the spirit", "fruit of the spirit", "anointing", "indwelling",
+      "spirit-led", "led by the spirit",
+    ],
+    boostPhrases: [
+      "the spirit himself", "fruit of the spirit", "filled with the spirit", "receive power",
+      "spirit of truth", "temple of the holy spirit", "walk by the spirit", "led by the spirit",
+      "give the holy spirit", "put my spirit within you",
+    ],
+    avoidKeywords: [],
+    relatedTopics: ["guidance", "temptation"],
+    defaultIntent: "guidance",
+  },
+
+  distance: {
+    label: "Feeling far from God / Silence / Dryness",
+    starter: "God feels far away since",
+    // God's distance, not a friend's: "far away" alone would hear a son who moved away.
+    keywords: [
+      "far from god", "far from him", "god feels far", "god seems far", "god is far", "feels far",
+      "seems far", "feel far", "so far away", "distant", "distance", "silent", "silence",
+      "unanswered", "can't feel god", "can't hear god", "where is god", "where are you god",
+      "his presence", "god's presence", "spiritually dry", "dryness", "dry spell", "numb",
+      "lukewarm", "drifted", "drifting", "backslid", "backsliding",
+      "wilderness", "forgotten me", "forsaken me", "abandoned me", "not listening", "doesn't hear",
+    ],
+    boostPhrases: [
+      "draw near to god", "seek me and find me", "hide your face", "why have you forsaken me",
+      "why are you in despair", "where could i go from your spirit", "not far from each one of us",
+      "near to all those who call", "separate us from god", "i will not forget you",
+      "my soul thirsts", "come close to god",
+    ],
+    avoidKeywords: [],
+    relatedTopics: ["loneliness", "endurance"],
+    defaultIntent: "comfort",
+  },
+
+  honesty: {
+    label: "Honesty / Confession / Lies",
+    starter: "I haven't been honest about",
+    // Mercy for coming clean leads: the boosts are the confessions, and the warnings against lying
+    // still come up on their keywords. "Lying" stems with lie, lies and lied, and as a substring
+    // it can't hide in "believe" or "multiplied" the way "lie" and "lied" would.
+    keywords: [
+      "honest", "honesty", "dishonest", "lying", "deceive", "deceived", "deceit", "deceiving",
+      "deception", "cheat", "cheated", "cheating", "steal", "stole", "stolen", "confess",
+      "confession", "come clean", "coming clean", "secret", "secrets", "truthful", "truth",
+      "falsehood", "pretending", "hypocrite", "two-faced", "cover up", "covered up", "admit",
+    ],
+    boostPhrases: [
+      "confess our sins", "confess your sins to one another", "confesses and renounces",
+      "i acknowledged my sin", "i will confess my transgressions", "speak truth",
+      "the truth will make you free", "search me, god",
+    ],
+    avoidKeywords: [],
+    relatedTopics: ["shame", "forgiveness"],
+    defaultIntent: "repentance",
+  },
 };
 
 export const verbToIntent: Record<string, Intent> = {

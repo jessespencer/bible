@@ -10,6 +10,10 @@ import { el, icon, iconButton, prefersStillness } from "./dom.ts";
 /** "Anxiety / Worry / Fear" reads as "Anxiety" on a chip. */
 export const topicName = (key: string): string => topics[key]?.label.split(" / ")[0] ?? key;
 
+/** A topic's name inside a sentence: "three verses for the Holy Spirit", God's names kept capitalized. */
+export const topicInSentence = (key: string): string =>
+  topicName(key).replace(/\b\w+/g, (word) => (/^(God|Holy|Spirit)$/.test(word) ? word : word.toLowerCase()));
+
 // What people actually say, cycled through the empty field.
 const EXAMPLES = [
   "I'm anxious about my job interview tomorrow",
@@ -21,6 +25,7 @@ const EXAMPLES = [
   "I don't know whether to take the new job",
   "I'm so tired of fighting the same temptation",
   "We can't make rent this month",
+  "God feels so far away lately",
 ];
 
 const MAX_LENGTH = 500;
@@ -92,7 +97,7 @@ export const createComposer = (
   // With a need already picked, the field invites words about that need instead of examples.
   const showExample = () => {
     ghost.textContent = steered
-      ? `Add a few words about ${topicName(steered).toLowerCase()}, or send as it is`
+      ? `Add a few words about ${topicInSentence(steered)}, or send as it is`
       : EXAMPLES[example % EXAMPLES.length]!;
   };
   showExample();
@@ -114,7 +119,7 @@ export const createComposer = (
     if (kind === "steered") button.append(icon("check"));
     button.append(topicName(topic));
     if (kind === "steered") button.append(icon("x", "icon icon--end"));
-    button.title = kind === "steered" ? "Let the words decide again" : `Ask about ${topicName(topic).toLowerCase()}`;
+    button.title = kind === "steered" ? "Let the words decide again" : `Ask about ${topicInSentence(topic)}`;
     button.addEventListener("click", () => {
       steered = kind === "steered" ? undefined : topic;
       steeredFromNeed = false;

@@ -45,7 +45,7 @@ Work agreed but not done yet, roughly in order. Tick items off in the commit tha
 - [x] Use Atlas's cross-references to widen what a topic finds, so needs outside the 17 topics stop falling back to the same general verses
 - [ ] Widen needs outside the topics through each top match's own cross-references (needs a per-verse neighbor file, lazy-loaded)
 - [x] A money topic
-- [ ] Topics for the other gaps found so far: the Holy Spirit, feeling far from God, honesty and confession
+- [x] Topics for the other gaps found so far: the Holy Spirit, feeling far from God, honesty and confession
 - [x] A "Learn this by heart" link once By Heart can open at a verse
 - [ ] Build the search index at build time if building it on first visit feels slow on a phone
 

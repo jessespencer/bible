@@ -24,6 +24,9 @@ const STEM_IRREGULARS: Record<string, string> = {
   died: "die",
   lies: "lie",
   lying: "lie",
+  lied: "lie",
+  liar: "lie",
+  liars: "lie",
   tying: "tie",
   tied: "tie",
   children: "child",
@@ -86,6 +89,9 @@ const STOP_WORDS = new Set([
   "been", "would", "could",
 ]);
 
+// Phones type "can’t"; the topics' phrases are written "can't".
+const straightQuotes = (text: string): string => text.replace(/[‘’]/g, "'");
+
 function tokenize(text: string): string[] {
   return text
     .toLowerCase()
@@ -127,7 +133,7 @@ function detectTopics(
   cleaned: string,
   emotionalTone: EmotionalTone
 ): { primary: string; secondary: string[]; scores: TopicScore[] } {
-  const lower = cleaned.toLowerCase();
+  const lower = straightQuotes(cleaned.toLowerCase());
   const tokens = tokenize(cleaned);
   const stemmedTokens = tokens.map(simpleStem);
   const scores: TopicScore[] = [];
@@ -247,7 +253,7 @@ const TONE_MAP: Record<string, EmotionalTone> = {
 };
 
 function detectEmotionalTone(cleaned: string): EmotionalTone {
-  const lower = cleaned.toLowerCase();
+  const lower = straightQuotes(cleaned.toLowerCase());
 
   for (const [phrase, tone] of Object.entries(TONE_MAP)) {
     if (lower.includes(phrase)) return tone;

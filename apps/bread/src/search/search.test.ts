@@ -103,6 +103,41 @@ describe("finding verses for a need", () => {
     expect(found).not.toContain("1 Timothy 6:10");
   });
 
+  it("hears the Holy Spirit, but not a person's own spirit", () => {
+    expect(parseNeedProfile("I want to be filled with the Holy Spirit").primaryTopic).toBe("spirit");
+    expect(find("I want to be filled with the Holy Spirit")).toContain("Ephesians 5:18");
+    expect(find("how do I hear the Spirit").every((ref) => anchorVerses["spirit"]!.includes(ref))).toBe(true);
+    expect(parseNeedProfile("my spirit is crushed").primaryTopic).not.toBe("spirit");
+  });
+
+  it("meets feeling far from God with the psalms of his silence and his nearness", () => {
+    for (const query of ["God feels so far away", "I feel distant from God", "God is silent and my prayers go unanswered"]) {
+      expect(parseNeedProfile(query).primaryTopic).toBe("distance");
+      expect(find(query).every((ref) => anchorVerses["distance"]!.includes(ref))).toBe(true);
+    }
+    expect(find("I feel distant from God")).toContain("James 4:8");
+  });
+
+  it("hears God's distance, not a family member's", () => {
+    expect(parseNeedProfile("my son moved far away").primaryTopic).not.toBe("distance");
+  });
+
+  it("reads a phone's curly apostrophe as a straight one", () => {
+    expect(parseNeedProfile("I can’t feel God anymore").primaryTopic).toBe("distance");
+  });
+
+  it("meets someone ready to come clean with mercy for confessing", () => {
+    expect(parseNeedProfile("I need to come clean").primaryTopic).toBe("honesty");
+    expect(find("I need to come clean")).toContain("1 John 1:9");
+  });
+
+  it("hears a lie told to a spouse as honesty before marriage", () => {
+    const need = parseNeedProfile("I lied to my wife and need to confess");
+    expect(need.primaryTopic).toBe("honesty");
+    expect(need.secondaryTopics).toContain("marriage");
+    expect(parseNeedProfile("I keep lying").primaryTopic).toBe("honesty");
+  });
+
   it("keeps showing others on the topic's ground, not stray keyword matches", () => {
     let seed = 7;
     const seeded = createVerseSearch(web, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
