@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "test": "vitest run",
     "download": "tsx scripts/download-data.ts",
     "parse": "tsx scripts/parse-crossrefs.ts",
     "build:data": "npm run download && npm run parse",
@@ -31,6 +32,8 @@
     "@types/d3-selection": "^3.0.11",
     "@types/d3-zoom": "^3.0.8",
     "@types/three": "^0.184.1",
-    "tsx": "^4.21.0"
+    "jsdom": "^30.1.3",
+    "tsx": "^4.21.0",
+    "vitest": "^5.0.5"
   }
 }
