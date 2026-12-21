@@ -678,8 +678,31 @@ kbd {
   color: var(--ink);
 }
 
+/* The open chapter (and part) is full ink over a rubric rule. Hover only brightens the
+   numeral, and the rubric verse counts carry no rule, so neither reads as the selection. */
 .chapters .on {
-  color: var(--rubric);
+  color: var(--ink);
+}
+
+.chapters .numeral {
+  position: relative;
+}
+
+.chapters .numeral::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.2rem;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--rubric);
+  transform: scaleX(0);
+  transition: transform 0.25s var(--ease-out);
+}
+
+.chapters .on .numeral::after {
+  transform: scaleX(1);
 }
 
 .chapters small {

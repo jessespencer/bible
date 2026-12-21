@@ -446,7 +446,7 @@ export const PageView = (props: PageViewProps) => {
             aria-current={n === chapter ? "page" : undefined}
             onClick={() => props.onChapter(n)}
           >
-            {chapterName(book, n)}
+            <span className="numeral">{chapterName(book, n)}</span>
             {chapterCount(n) > 0 && <small>{chapterCount(n)}</small>}
           </button>
         ))}
@@ -466,7 +466,9 @@ export const PageView = (props: PageViewProps) => {
               aria-label={`Verses ${from} to ${to}`}
               onClick={() => turnTo(n)}
             >
-              {from}–{to}
+              <span className="numeral">
+                {from}–{to}
+              </span>
             </button>
           ))}
         </nav>
