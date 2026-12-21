@@ -40,6 +40,8 @@ interface PageViewProps {
   translation: string;
   progress: Progress;
   theme: "light" | "dark";
+  // A verse to open on, chosen, as when another app sends the reader here to learn it.
+  arrival?: { book: string; chapter: number; verse: number };
   onBook: (code: string, chapter?: number) => void;
   onChapter: (chapter: number) => void;
   onTranslation: (id: string) => void;
@@ -56,6 +58,14 @@ const parseKey = (key: string) => {
 
 export const PageView = (props: PageViewProps) => {
   const { book, chapter, translation, progress, theme } = props;
+  const chapterId = `${translation}:${book.code}:${chapter}`;
+  // Read once, on the first page: after that the reader's own choices lead.
+  const [arrived] = useState(() => {
+    const a = props.arrival;
+    if (a?.book !== book.code || a.chapter !== chapter) return undefined;
+    const part = partOf(translation, book, chapter, a.verse);
+    return { verse: a.verse, part, pageId: `${chapterId}:${part}:0` };
+  });
   const [loaded, setLoaded] = useState<{
     id: string;
     book: string;
@@ -67,10 +77,14 @@ export const PageView = (props: PageViewProps) => {
     message: string;
     needsKey: boolean;
   }>();
-  const [chosen, setChosen] = useState<{
-    id: string;
-    range: [number, number];
-  }>();
+  const [chosen, setChosen] = useState<
+    { id: string; range: [number, number] } | undefined
+  >(
+    arrived && {
+      id: arrived.pageId,
+      range: [arrived.verse, arrived.verse],
+    },
+  );
   const [showAward, setShowAward] = useState(false);
   const [keyAttempt, setKeyAttempt] = useState(0);
   const [greekOn, setGreekOn] = useState(false);
@@ -81,13 +95,20 @@ export const PageView = (props: PageViewProps) => {
     ref: string;
     anchor: HTMLElement;
   }>();
-  const [found, setFound] = useState<{ chapter: number; verse: number }>();
-  const [partChoice, setPartChoice] = useState<{ id: string; part: number }>();
+  const [found, setFound] = useState<
+    { chapter: number; verse: number } | undefined
+  >(
+    arrived && { chapter, verse: arrived.verse },
+  );
+  const [partChoice, setPartChoice] = useState<
+    { id: string; part: number } | undefined
+  >(
+    arrived && { id: chapterId, part: arrived.part },
+  );
   // Which book the page last printed, so a new one rises in rather than cross-fading.
   const printed = useRef<string>(undefined);
   // An ESV chapter longer than half its book is printed in parts, one at a time.
   const parts = chapterParts(translation, book, chapter);
-  const chapterId = `${translation}:${book.code}:${chapter}`;
   const part =
     partChoice?.id === chapterId
       ? Math.min(partChoice.part, parts.length - 1)
@@ -521,6 +542,7 @@ export const PageView = (props: PageViewProps) => {
             return (
               <span
                 key={v.verse}
+                id={`verse-${v.verse}`}
                 role="button"
                 tabIndex={0}
                 className={`${inkClasses} ${chosen ? "chosen" : ""}`}
