@@ -138,3 +138,48 @@ describe('Session on Thread', () => {
     expect(hint.compareDocumentPosition(document.querySelector('.stage')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 })
+
+describe('Learning a chapter', () => {
+  const finishFirstVerse = async (kept: number[], translation = 'ESV') => {
+    localStorage.clear()
+    const onRecite = vi.fn()
+    const progress = Object.fromEntries(verses(1, 25).map(({ verse }) => [
+      `${translation}:JUD:1:${verse}`,
+      { stage: 6, box: kept.includes(verse) ? 1 : 0, due: '', lapses: 0 },
+    ]))
+    render(
+      <Session
+        items={[{ kind: 'learn', chapter: 1, from: 1, to: 1 }]}
+        book={getBook('JUD')}
+        translation={translation}
+        progress={progress}
+        onRecord={vi.fn()}
+        returnTo="Jude 1"
+        onRecite={onRecite}
+        onExit={vi.fn()}
+      />,
+    )
+    await userEvent.type(await screen.findByLabelText('Type each word'), 'words of 1 ')
+    await screen.findByRole('button', { name: /^Back to (Jude 1|the chapter)$/ }, { timeout: 2500 })
+    return onRecite
+  }
+
+  it('celebrates the last gap and offers a recital across all parts', async () => {
+    const onRecite = await finishFirstVerse(verses(2, 25).map((v) => v.verse))
+    expect(screen.getByText('Chapter complete')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Back to the chapter' })).toBeInTheDocument()
+    expect(screen.getByText(/all 25 verses/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Recite the chapter' }))
+    expect(onRecite).toHaveBeenCalledWith({ kind: 'run', chapter: 1, from: 1, to: 25 })
+  })
+
+  it('keeps the normal ending for a single completed part', async () => {
+    await finishFirstVerse(verses(2, 9).map((v) => v.verse))
+    expect(screen.getByText('It is written.')).toBeInTheDocument()
+  })
+
+  it('keeps the normal ending when practising an already learned chapter', async () => {
+    await finishFirstVerse(verses(1, 25).map((v) => v.verse))
+    expect(screen.getByText('It is written.')).toBeInTheDocument()
+  })
+})

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { fetchChapter, getTranslation, partOf, refLabel, splitAtParts, type Book, type Verse } from '../lib/bible'
+import { chapterParts, fetchChapter, getTranslation, partOf, refLabel, splitAtParts, type Book, type Verse } from '../lib/bible'
 import {
   LADDER,
   STAGE_HINTS,
@@ -16,6 +16,7 @@ import { askedLabel, emptyHeard, logRecital, recordTest, scoreSpeech, scoreVerse
 import { loadSettings, saveSettings, type Settings, type Typing } from '../lib/settings'
 import { pickBlanks, senseLines, tokenize } from '../lib/text'
 import { Back } from './Back'
+import { ChapterComplete } from './ChapterComplete'
 import { Heart } from './Heart'
 import { Footnotes } from './Footnotes'
 import { PassageText, type Reveal } from './PassageText'
@@ -39,6 +40,7 @@ interface SessionProps {
   // Where Back lands, by name, e.g. "Ephesians 2".
   returnTo: string
   onExit: () => void
+  onRecite?: (run: SessionItem) => void
   section?: { name: string; onNext?: () => void }
 }
 
@@ -58,7 +60,7 @@ const emptyTyped = (): TypedProgress => ({ reached: 0, helped: new Set(), typos:
 
 const withoutText = (score: VerseScore): VerseScore => ({ ...score, tokens: undefined, missedIds: undefined, typoIds: undefined })
 
-export const Session = ({ items: asked, book, translation, progress, onRecord, onExit, returnTo, section }: SessionProps) => {
+export const Session = ({ items: asked, book, translation, progress, onRecord, onExit, returnTo, onRecite, section }: SessionProps) => {
   // A run across an ESV chapter printed in parts recites one part at a time, as the page shows it.
   const items = useMemo(() => splitAtParts(translation, book, asked), [translation, book, asked])
   // A recital is a test: it waits for you to begin, can be stopped anywhere, and ends in a score.
@@ -74,6 +76,7 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
   const [attempt, setAttempt] = useState(0)
   const [flourish, setFlourish] = useState<'pass' | 'again'>()
   const [speaking, setSpeaking] = useState(false)
+  const [completed, setCompleted] = useState<{ chapter: number; count: number; last: number }>()
   const [tally, setTally] = useState({ verses: 0, stumbles: 0 })
   const [settings, setSettings] = useState<Settings>(loadSettings)
   const [test, setTest] = useState<{ phase: 'ready' | 'running' | 'done'; startedAt: number; seconds: number }>({
@@ -118,9 +121,10 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
     }
   }, [item, textReady, part, translation, book])
 
+  const ended = !item
   useLayoutEffect(() => {
     window.scrollTo(0, 0)
-  }, [test.phase])
+  }, [test.phase, ended])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onExit()
@@ -195,6 +199,19 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
     if (!passed) return afterFlourish(() => setAttempt(attempt + 1), 'again')
     const position = LADDER.indexOf(stage)
     if (stage === 'bare') {
+      // Only a newly kept verse can close the last gap. Save the milestone through
+      // the thread exercise and any remaining practice in the selection.
+      if (!progress[firstKey]?.box && chapterText) {
+        const { chapter, verses } = chapterText
+        const parts = chapterParts(translation, book, chapter)
+        // A split ESV page holds only part of the chapter. Other translations
+        // can skip verse numbers, so use the actual verses on the page.
+        const last = parts.length > 1 ? parts[parts.length - 1][1] : verses[verses.length - 1].verse
+        const numbers = parts.length > 1 ? Array.from({ length: last }, (_, i) => i + 1) : verses.map((v) => v.verse)
+        if (numbers.every((n) => n === item!.from || progress[verseKey(translation, book.code, chapter, n)]?.box > 0)) {
+          setCompleted({ chapter, count: numbers.length, last })
+        }
+      }
       record(item!.from, (r) => (r.box === 0 ? gradeRecall({ ...r, stage: RUN_STAGE }, true) : r))
       setTally((t) => ({ ...t, verses: t.verses + 1 }))
     } else if (stage !== 'thread') {
@@ -322,6 +339,18 @@ export const Session = ({ items: asked, book, translation, progress, onRecord, o
           )}
         </footer>
       </main>
+    )
+  }
+
+  if (!item && completed) {
+    const { chapter, count, last } = completed
+    return (
+      <ChapterComplete
+        reference={`${book.name} ${chapter}`}
+        count={count}
+        onRecite={onRecite && (() => onRecite({ kind: 'run', chapter, from: 1, to: last }))}
+        onExit={onExit}
+      />
     )
   }
 
