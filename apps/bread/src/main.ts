@@ -16,6 +16,7 @@ import { parseNeedProfile } from "./search/needProfile.ts";
 import { createVerseSearch, type VerseSearch } from "./search/search.ts";
 import { topics } from "./search/topics.ts";
 import { around, indexToParam } from "./search/verses.ts";
+import { readSharedVerses, verseShareUrl } from "./shareLink.ts";
 import { CONTEXT, showCards, skeletonCards } from "./ui/cards.ts";
 import { createComposer, topicName } from "./ui/composer.ts";
 import { el, icon, iconButton, prefersStillness, toast } from "./ui/dom.ts";
@@ -57,16 +58,19 @@ const app = document.querySelector<HTMLDivElement>("#app")!;
 const header = createHeader({ title: "Bread Alone", subtitle: "Three verses for what you're carrying", appId: "bread", compact: true });
 app.append(header.element);
 
-const params = new URLSearchParams(location.search);
-let translation: Translation = translationById(params.get("tr")) ?? savedTranslation();
-createTranslationPicker({
+const initialShare = readSharedVerses(location.hash);
+let translation: Translation = initialShare?.translation ?? translationById(new URLSearchParams(location.search).get("tr")) ?? savedTranslation();
+const picker = createTranslationPicker({
   parent: header.controls,
   current: translation,
   onChange: (picked) => {
     translation = picked;
     saveTranslation(picked);
-    writeUrl();
-    if (shown.length) void render();
+    if (shared && shown.length) history.replaceState(null, "", shareUrl());
+    if (shown.length && !finding) {
+      rememberAnswer();
+      void showAnswer({ reuse: true });
+    }
   },
 });
 
@@ -112,7 +116,7 @@ resultsHead.append(restart);
 const list = el("ol", "cards", results);
 const resultsFoot = el("div", "results__foot", results);
 const more = iconButton("shuffle", "Three more", "pill-button pill-button--primary");
-const shareLink = iconButton("link", "Share this search", "pill-button");
+const shareLink = iconButton("link", "Share these verses", "pill-button");
 resultsFoot.append(more, shareLink);
 
 // Every need the app knows, for a reader who would rather choose than write. A grid at the foot
@@ -192,18 +196,28 @@ let steered: string | undefined;
 let shown: number[] = [];
 let seen: number[] = [];
 
-/** `push` adds a history entry, so Back returns from an answer to the start. */
-const writeUrl = (push = false) => {
-  const next = new URLSearchParams();
-  if (query) next.set("q", query);
-  if (steered) next.set("topic", steered);
-  if (translation.id !== DEFAULT_TRANSLATION.id) next.set("tr", translation.id);
-  const search = next.toString();
-  const url = search ? `?${search}` : location.pathname;
-  if (url === `${location.search || location.pathname}`) return;
-  if (push) history.pushState(null, "", url);
-  else history.replaceState(null, "", url);
+let shared = false;
+let generation = 0;
+let finding = false;
+let activeEntry: number | undefined;
+let nextEntry = 0;
+type Answer = { query: string; steered?: string; shown: number[]; seen: number[]; translation: Translation };
+// The browser's persistent history receives only a pointer. The answer lives in this document.
+const answers = new Map<number, Answer>();
+
+const privateEntry = (push: boolean) => {
+  const previous = activeEntry;
+  activeEntry = ++nextEntry;
+  if (!push && previous !== undefined) answers.delete(previous);
+  if (push) history.pushState({ breadEntry: activeEntry }, "", location.pathname);
+  else history.replaceState({ breadEntry: activeEntry }, "", location.pathname);
 };
+
+const rememberAnswer = () => {
+  if (activeEntry !== undefined) answers.set(activeEntry, { query, steered, shown: [...shown], seen: [...seen], translation });
+};
+
+const shareUrl = () => verseShareUrl(new URL(location.href), shown, translation);
 
 /** Answered or not: the needs move to sit under the composer while there are verses. */
 const setAnswered = (answered: boolean) => {
@@ -221,6 +235,11 @@ const atlasHref = (verse: number) => {
 
 const renderHead = () => {
   resultsHeading.replaceChildren();
+  if (shared) {
+    el("h2", "results__title", resultsHeading).textContent = "Shared verses";
+    showNeed(undefined);
+    return;
+  }
   const need = parseNeedProfile(query, steered);
   const title = el("h2", "results__title", resultsHeading);
   title.append(need.primaryTopic === "general" ? "Three verses for today" : "Three verses for ");
@@ -256,30 +275,40 @@ const notice = el("p", "results__notice");
 appendEsvCredit(notice);
 
 /** Prints the found verses. `waiting` skeleton cards stay up until their text has loaded too. */
-const render = async (waiting?: HTMLElement | null) => {
+const render = async (current: () => boolean, waiting?: HTMLElement | null) => {
   let text: string[];
   try {
     text = await cardText();
   } catch (error) {
+    if (!current()) return;
     if (!(error instanceof EsvKeyError)) throw error;
     swapIn(waiting);
     renderHead();
     list.replaceChildren();
-    resultsHeading.append(createEsvKeyForm(error.message, () => void render()));
+    resultsHeading.append(createEsvKeyForm(error.message, () => void showAnswer({ reuse: true })));
     return;
   }
+  if (!current()) return;
   swapIn(waiting);
   renderHead();
-  await showCards(list, { verses: shown, text, translation, atlasHref });
+  await showCards(list, { verses: shown, text, translation, atlasHref }, current);
+  if (!current()) return;
+  shareLink.disabled = !shown.length;
   if (translation.remote) resultsFoot.after(notice);
   else notice.remove();
 };
 
-const run = async ({ again = false, fromHistory = false } = {}) => {
-  if (!query && !steered) return;
-  if (!fromHistory) writeUrl(results.hidden);
+const showAnswer = async ({ again = false, reuse = false } = {}) => {
+  const mine = ++generation;
+  finding = !reuse;
+  const current = () => mine === generation;
   composer.setBusy(true);
+  shareLink.disabled = true;
+  if (shared) more.remove();
+  else if (!more.isConnected) resultsFoot.prepend(more);
+  more.disabled = true;
   setAnswered(true);
+  results.querySelector(".cards--waiting")?.remove();
   let waiting: HTMLElement | null = null;
   try {
     if (!list.childElementCount) {
@@ -287,43 +316,65 @@ const run = async ({ again = false, fromHistory = false } = {}) => {
       waiting = skeletonCards(results);
       results.insertBefore(waiting, resultsFoot);
     }
-    const search = await getSearch();
-    const need = parseNeedProfile(query, steered);
-    if (!again) seen = [];
-    shown = search.find(need, { exclude: seen, shuffle: again });
-    // Every verse has been offered: start the round again.
-    if (!shown.length) {
-      seen = [];
-      shown = search.find(need, { shuffle: true });
+    if (!reuse) {
+      const search = await getSearch();
+      if (!current()) return;
+      finding = false;
+      const need = parseNeedProfile(query, steered);
+      if (!again) seen = [];
+      shown = search.find(need, { exclude: seen, shuffle: again });
+      if (!shown.length) {
+        seen = [];
+        shown = search.find(need, { shuffle: true });
+      }
+      seen.push(...shown);
+      rememberAnswer();
     }
-    seen.push(...shown);
-    // In the ESV the verses are fetched after they're found, so the skeleton waits for that too.
-    await render(waiting);
-    if (!again && results.getBoundingClientRect().top > innerHeight * 0.6) {
+    await render(current, waiting);
+    if (current() && !again && results.getBoundingClientRect().top > innerHeight * 0.6) {
       results.scrollIntoView({ behavior: prefersStillness() ? "auto" : "smooth", block: "start" });
     }
   } catch (error) {
+    if (!current()) return;
     console.error(error);
     waiting?.remove();
     resultsHeading.replaceChildren();
     el("p", "results__error", resultsHeading).textContent = "The verses couldn't load. Check your connection and try again.";
   } finally {
-    composer.setBusy(false);
+    if (current()) {
+      finding = false;
+      composer.setBusy(false);
+      more.disabled = false;
+    }
   }
+};
+
+const run = ({ again = false } = {}) => {
+  if (!query && !steered) return;
+  if (!again) privateEntry(results.hidden || shared);
+  shared = false;
+  void showAnswer({ again });
 };
 
 /** Back to the beginning: no verses, no need, an empty field. */
 const startOver = ({ fromHistory = false } = {}) => {
+  generation++;
+  finding = false;
+  activeEntry = undefined;
+  shared = false;
   query = "";
   steered = undefined;
   shown = [];
   seen = [];
   composer.set("");
+  composer.setBusy(false);
+  results.querySelector(".cards--waiting")?.remove();
+  list.classList.remove("cards--leaving");
   list.replaceChildren();
   resultsHeading.replaceChildren();
   showNeed(undefined);
   setAnswered(false);
-  if (!fromHistory) writeUrl(true);
+  if (!fromHistory) history.pushState(null, "", location.pathname);
   scrollTo({ top: 0, behavior: prefersStillness() ? "auto" : "smooth" });
   // Not on touch screens, where focusing would throw up the keyboard over the needs.
   if (matchMedia("(hover: hover)").matches) composer.focus();
@@ -332,29 +383,69 @@ const startOver = ({ fromHistory = false } = {}) => {
 restart.addEventListener("click", () => startOver());
 more.addEventListener("click", () => void run({ again: true }));
 shareLink.addEventListener("click", async () => {
-  const outcome = await shareView("Bread Alone", location.href);
+  if (shareLink.disabled || !shown.length) return;
+  const outcome = await shareView("Bread Alone", shareUrl());
   if (outcome === "copied") toast("Link copied");
   if (outcome === "failed") toast("Couldn't copy the link");
 });
 
-/** The answer the URL asks for, or the start when it asks for none. */
-const fromUrl = (fromHistory: boolean): boolean => {
+/** Load a verse-only link, or consume an older search link without keeping its words in the address. */
+const fromUrl = (): boolean => {
+  const link = readSharedVerses(location.hash);
   const url = new URLSearchParams(location.search);
-  const q = url.get("q")?.trim() ?? "";
-  const topic = url.get("topic") ?? undefined;
-  const known = topic && topic in topics ? topic : undefined;
-  if (!q && !known) return false;
+  if (link) {
+    activeEntry = undefined;
+    shared = true;
+    query = "";
+    steered = undefined;
+    shown = link.verses;
+    seen = [];
+    translation = link.translation;
+    picker.set(translation);
+    composer.set("");
+    if (url.size) history.replaceState(null, "", shareUrl());
+    void showAnswer({ reuse: true });
+    return true;
+  }
+  const q = url.get("q")?.trim().slice(0, 500) ?? "";
+  const topic = url.get("topic");
+  const known = topic && Object.prototype.hasOwnProperty.call(topics, topic) ? topic : undefined;
+  if (!q && !known) {
+    if (url.has("q")) history.replaceState(null, "", location.pathname);
+    return false;
+  }
+  translation = translationById(url.get("tr")) ?? translation;
+  picker.set(translation);
+  shared = false;
   query = q;
   steered = known;
   composer.set(query, steered, !q);
-  void run({ fromHistory });
+  privateEntry(false);
+  void showAnswer();
   return true;
 };
 
-addEventListener("popstate", () => {
-  if (!fromUrl(true)) startOver({ fromHistory: true });
+addEventListener("popstate", (event) => {
+  const key = event.state?.breadEntry;
+  const answer = answers.get(key);
+  if (answer) {
+    activeEntry = key;
+    shared = false;
+    query = answer.query;
+    steered = answer.steered;
+    shown = answer.shown;
+    seen = [...answer.seen];
+    translation = answer.translation;
+    picker.set(translation);
+    composer.set(query, steered, !query);
+    void showAnswer({ reuse: true });
+  } else if (!fromUrl()) {
+    translation = savedTranslation();
+    picker.set(translation);
+    startOver({ fromHistory: true });
+  }
 });
 
-// A shared link opens on its answer; otherwise the index builds while the reader writes.
+// A shared link opens on its verses; otherwise the index builds while the reader writes.
 // Safari has no requestIdleCallback.
-if (!fromUrl(true)) (window.requestIdleCallback ?? setTimeout)(() => void getSearch());
+if (!fromUrl()) (window.requestIdleCallback ?? setTimeout)(() => void getSearch());

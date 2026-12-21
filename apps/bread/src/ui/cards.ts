@@ -127,11 +127,12 @@ export const skeletonCards = (parent: HTMLElement) => {
 };
 
 /** Replaces `list`'s cards with new ones, the old ones stepping away first. */
-export const showCards = async (list: HTMLOListElement, config: CardsConfig) => {
+export const showCards = async (list: HTMLOListElement, config: CardsConfig, current: () => boolean) => {
   if (list.childElementCount && !prefersStillness()) {
     list.classList.add("cards--leaving");
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
+  if (!current()) return;
   list.classList.remove("cards--leaving", "cards--waiting");
   list.replaceChildren(...config.verses.map((verse, i) => card(config, verse, i)));
 };

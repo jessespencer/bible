@@ -15,11 +15,11 @@ Say what you're carrying, in plain words, and read three verses for it.
 - **Read around it.** Each verse opens onto the verses either side of it in its chapter, with the one found highlighted.
 - **Keep it.** Copy a verse with its reference, or share it as a typeset image: the share sheet on a phone, a download elsewhere.
 - **Three more.** Draw another three for the same need, never repeating what you've seen.
-- **Follow it outward.** Each verse opens in Atlas with its cross-references, and every answer has its own link: `?q=`, `?topic=`, `?tr=`.
+- **Follow it outward.** Each verse opens in Atlas with its cross-references, and **Share these verses** makes a link with just the current verse references and translation. The question stays in this tab and is not restored on reload. Older search links still open, then drop the question from the address bar; that cannot remove copies already shared.
 
 ## How it finds verses
 
-There's no AI model and nothing leaves your browser.
+There's no AI model, and search text is processed in your browser. When you choose ESV, Crossway receives verse references to return the text, not the search question.
 
 1. **Reading the need.** The query loses its filler ("I'm struggling with…", "please"), and what's left is matched against 18 topics, such as anxiety, grief, forgiveness and temptation, along with an intent and an emotional tone. Words for a death count double toward grief, so "my mom passed away" isn't heard as parenting. A topic the reader steers to leads whatever the words suggested.
 2. **Searching.** [MiniSearch](https://github.com/lucaong/minisearch) looks through the World English Bible for the query's words and the topic's keywords.
