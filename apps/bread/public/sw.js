@@ -1,6 +1,6 @@
 // Offline copy of Bread Alone. The page tries the network first so updates arrive when online;
 // everything else (code, data, fonts) is served from the saved copy and refreshed in the background.
-const CACHE = 'bread-v1';
+const CACHE = 'bread-v2';
 // The text search reads (WEB) and the one it shows by default (BSB).
 const PRECACHE = ['./', '../atlas/data/text-web.json', '../atlas/data/bsb.json'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -27,11 +27,14 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
+          // Never save old search URLs as cache keys. All Bread navigations use the same shell.
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put('./', copy));
+          }
           return response;
         })
-        .catch(() => caches.match(request).then((hit) => hit ?? caches.match('./'))),
+        .catch(() => caches.match('./')),
     );
     return;
   }
